@@ -1,7 +1,10 @@
 from decimal import Decimal
 
+from django.utils import timezone
+
 from accesos.models import Turno
 from config.test_helpers import APITestCaseBase
+from financiero.models import Pago
 
 TARIFAS = "/api/financiero/tarifas/"
 PAGOS = "/api/financiero/pagos/"
@@ -90,6 +93,49 @@ class FinancieroAPITests(APITestCaseBase):
         numero_factura = respuesta.json()["numero_factura"]
         self.assertEqual(Decimal(respuesta.json()["total_pagado"]), Decimal("5000.00"))
         self.comprobar_get(f"{RECAUDOS}{numero_factura}/")
+
+    def test_crear_pago_con_fecha_y_hora_automaticas(self):
+        def segundos(hora):
+            return hora.hour * 3600 + hora.minute * 60 + hora.second
+
+        casos = (
+            ("campos_omitidos", {}),
+            ("campos_vacios", {"fecha_caja": "", "hora_caja": ""}),
+        )
+        for etiqueta, campos in casos:
+            with self.subTest(caso=etiqueta):
+                registro = self.client.post(
+                    REGISTROS,
+                    {
+                        "placa": "ABC123",
+                        "id_turno": 1,
+                        "fecha_entrada": "2026-11-30",
+                        "hora_entrada": "11:00:00",
+                    },
+                    format="json",
+                )
+                self.assertEqual(registro.status_code, 201, registro.content)
+                id_registro = registro.json()["id_registro"]
+
+                antes = timezone.localtime().time().replace(microsecond=0)
+                respuesta = self.client.post(
+                    PAGOS,
+                    {
+                        "metodo_pago": "Efectivo",
+                        "monto_total": "25.00",
+                        "id_registro": id_registro,
+                        "id_turno": 1,
+                        **campos,
+                    },
+                    format="json",
+                )
+                despues = timezone.localtime().time().replace(microsecond=0)
+
+                self.assertEqual(respuesta.status_code, 201, respuesta.content)
+                pago = Pago.objects.get(pk=respuesta.json()["id_pago"])
+                self.assertEqual(pago.fecha_caja, timezone.localdate())
+                self.assertLessEqual(abs(segundos(pago.hora_caja) - segundos(antes)), 5)
+                self.assertLessEqual(abs(segundos(pago.hora_caja) - segundos(despues)), 5)
 
     def test_arqueo_turno_cuadrado(self):
         respuesta = self.client.post(

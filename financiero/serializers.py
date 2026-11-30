@@ -1,3 +1,4 @@
+from django.utils import timezone
 from rest_framework import serializers
 
 from .models import Pago, Recaudo, Tarifa
@@ -11,6 +12,9 @@ class TarifaSerializer(serializers.ModelSerializer):
 
 
 class PagoSerializer(serializers.ModelSerializer):
+    fecha_caja = serializers.DateField(required=False)
+    hora_caja = serializers.TimeField(required=False)
+
     class Meta:
         model = Pago
         fields = [
@@ -23,6 +27,21 @@ class PagoSerializer(serializers.ModelSerializer):
             "id_turno",
         ]
         read_only_fields = ["id_pago"]
+
+    def to_internal_value(self, data):
+        mutable_data = data.copy() if hasattr(data, "copy") else dict(data)
+        for campo in ("fecha_caja", "hora_caja"):
+            if campo in mutable_data and mutable_data[campo] in (None, ""):
+                del mutable_data[campo]
+        return super().to_internal_value(mutable_data)
+
+    def validate(self, attrs):
+        attrs.setdefault("fecha_caja", timezone.localdate())
+        attrs.setdefault(
+            "hora_caja",
+            timezone.localtime().time().replace(microsecond=0),
+        )
+        return attrs
 
 
 class RecaudoSerializer(serializers.ModelSerializer):

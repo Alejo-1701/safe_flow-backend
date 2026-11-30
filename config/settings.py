@@ -162,6 +162,8 @@ CORS_ALLOWED_ORIGINS = [
 
 
 # Configuración Django REST Framework
+TEST_RUNNER = 'config.test_runner.SeedRunner'
+
 REST_FRAMEWORK = {
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
     'DEFAULT_AUTHENTICATION_CLASSES': (
