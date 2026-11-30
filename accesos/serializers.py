@@ -1,6 +1,6 @@
+from django.utils import timezone
 from rest_framework import serializers
-
-from .models import RegistroAcceso, Turno
+from .models import Turno, RegistroAcceso
 
 
 class TurnoSerializer(serializers.ModelSerializer):
@@ -19,9 +19,9 @@ class TurnoSerializer(serializers.ModelSerializer):
             "num_documento_guardia",
             "guardia_nombre",
         ]
-        read_only_fields = ["id_turno", "estado"]
+        read_only_fields = ["id_turno"]
 
-    def get_guardia_nombre(self, obj) -> str | None:
+    def get_guardia_nombre(self, obj):
         if obj.num_documento_guardia:
             return f"{obj.num_documento_guardia.primer_nombre} {obj.num_documento_guardia.primer_apellido}"
         return None
@@ -38,21 +38,21 @@ class RegistroAccesoSerializer(serializers.ModelSerializer):
             "placa",
             "vehiculo_detalle",
             "id_turno",
+            "celda_asignada",
             "fecha_entrada",
             "hora_entrada",
             "fecha_salida",
             "hora_salida",
-            "celda_asignada",
             "en_parqueadero",
         ]
-        read_only_fields = ["id_registro", "celda_asignada"]
+        read_only_fields = ["id_registro", "fecha_entrada", "hora_entrada"]
 
-    def get_vehiculo_detalle(self, obj) -> str | None:
+    def get_vehiculo_detalle(self, obj):
         if obj.placa:
             return f"{obj.placa.clase_vehiculo} - {obj.placa.linea} ({obj.placa.color})"
         return None
 
-    def get_en_parqueadero(self, obj) -> bool:
+    def get_en_parqueadero(self, obj):
         return obj.fecha_salida is None and obj.hora_salida is None
 
     def to_internal_value(self, data):
@@ -60,6 +60,20 @@ class RegistroAccesoSerializer(serializers.ModelSerializer):
         if "placa" in mutable_data and isinstance(mutable_data["placa"], str):
             mutable_data["placa"] = mutable_data["placa"].strip().upper()
         return super().to_internal_value(mutable_data)
+
+    def create(self, validated_data):
+        ahora = timezone.localtime()
+        validated_data["fecha_entrada"] = ahora.date()
+        validated_data["hora_entrada"] = ahora.time().replace(microsecond=0)
+        return super().create(validated_data)
+
+    def update(self, instance, validated_data):
+        ahora = timezone.localtime()
+        if instance.fecha_salida is None and "fecha_salida" not in validated_data:
+            validated_data["fecha_salida"] = ahora.date()
+        if instance.hora_salida is None and "hora_salida" not in validated_data:
+            validated_data["hora_salida"] = ahora.time().replace(microsecond=0)
+        return super().update(instance, validated_data)
 
 
 class IngresoRequestSerializer(serializers.Serializer):
@@ -69,5 +83,5 @@ class IngresoRequestSerializer(serializers.Serializer):
 
 class IngresoResponseSerializer(serializers.Serializer):
     id_registro = serializers.IntegerField()
-    celda_asignada = serializers.CharField(max_length=20)
+    celda_asignada = serializers.CharField()
     mensaje = serializers.CharField()
