@@ -28,7 +28,7 @@ class Solicitud(models.Model):
         related_name="solicitudes",
     )
     descripcion = models.TextField()
-    fecha_solicitud = models.DateField()
+    fecha_solicitud = models.DateField(auto_now_add=True)
     estado_solicitud = models.CharField(max_length=20, default="Pendiente")
 
     class Meta:

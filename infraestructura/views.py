@@ -3,7 +3,7 @@ from .models import Apartamento, AsambleaCopropietarios, Parqueadero
 from .serializers import ApartamentoSerializer, AsambleaCopropietariosSerializer, ParqueaderoSerializer
 
 
-class ApartamentoViewSet(viewsets.ReadOnlyModelViewSet):
+class ApartamentoViewSet(viewsets.ModelViewSet):
     serializer_class = ApartamentoSerializer
 
     def get_queryset(self):
@@ -19,7 +19,11 @@ class ApartamentoViewSet(viewsets.ReadOnlyModelViewSet):
         return queryset
 
 
-class ParqueaderoViewSet(viewsets.ReadOnlyModelViewSet):
+from django.db import IntegrityError
+from rest_framework import status, viewsets
+from rest_framework.response import Response
+
+class ParqueaderoViewSet(viewsets.ModelViewSet):
     serializer_class = ParqueaderoSerializer
 
     def get_queryset(self):
@@ -34,6 +38,14 @@ class ParqueaderoViewSet(viewsets.ReadOnlyModelViewSet):
 
         return queryset
 
+    def destroy(self, request, *args, **kwargs):
+        try:
+            return super().destroy(request, *args, **kwargs)
+        except IntegrityError:
+            return Response(
+                {"detail": "No se puede eliminar este parqueadero porque tiene registros asociados en el sistema."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
 
 class AsambleaCopropietariosViewSet(viewsets.ModelViewSet):
     queryset = AsambleaCopropietarios.objects.all().order_by("id_asamblea")
