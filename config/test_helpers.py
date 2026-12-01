@@ -1,12 +1,7 @@
 from rest_framework.test import APITestCase
 
-RUTAS_SOLO_LECTURA = (
-    "/api/vehiculos/",
-    "/api/infraestructura/apartamentos/",
-    "/api/infraestructura/parqueaderos/",
-)
-
 RUTAS_CRUD = (
+    "/api/vehiculos/",
     "/api/comun/notificaciones/",
     "/api/comun/notificacion-estados/",
     "/api/usuarios/perfiles/",
@@ -18,6 +13,8 @@ RUTAS_CRUD = (
     "/api/personas/administradores/",
     "/api/personas/guardias/",
     "/api/personas/residentes/",
+    "/api/infraestructura/apartamentos/",
+    "/api/infraestructura/parqueaderos/",
 )
 
 
@@ -25,14 +22,6 @@ class APITestCaseBase(APITestCase):
     def comprobar_get(self, ruta):
         respuesta = self.client.get(ruta)
         self.assertEqual(respuesta.status_code, 200, respuesta.content)
-
-    def comprobar_solo_lectura(self, ruta):
-        respuesta = self.client.get(ruta)
-        self.assertEqual(respuesta.status_code, 200, respuesta.content)
-        for metodo in ("post", "put", "patch", "delete"):
-            with self.subTest(metodo=metodo, ruta=ruta):
-                respuesta = getattr(self.client, metodo)(ruta, data={}, format="json")
-                self.assertEqual(respuesta.status_code, 405, respuesta.content)
 
     def ciclo_crud(self, caso):
         url = caso["url"]

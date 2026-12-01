@@ -57,25 +57,19 @@ La suite usa SQLite en memoria: `config/test_schema.py` crea y siembra las 23 ta
 
 ## Endpoints
 
-Escritura completa (GET, POST, PUT, PATCH, DELETE):
-
-| Prefijo | Recursos |
-| --- | --- |
-| `/api/comun/` | `notificaciones`, `notificacion-estados` |
-| `/api/usuarios/` | `perfiles` |
-| `/api/personas/` | `roles`, `empresas`, `personas`, `telefonos`, `correos`, `administradores`, `guardias`, `residentes` |
-| `/api/infraestructura/` | `asambleas` |
-| `/api/accesos/` | `turnos`, `registros-acceso` |
-| `/api/visitas/` | `autorizaciones` |
-| `/api/financiero/` | `tarifas`, `pagos`, `recaudos` |
-| `/api/novedades/` | `incidentes`, `solicitudes` |
-
-Solo lectura (GET):
+CRUD completo (GET, POST, PUT, PATCH, DELETE):
 
 | Prefijo | Recursos |
 | --- | --- |
 | `/api/` | `vehiculos` |
-| `/api/infraestructura/` | `apartamentos`, `parqueaderos` |
+| `/api/comun/` | `notificaciones`, `notificacion-estados` |
+| `/api/usuarios/` | `perfiles` |
+| `/api/personas/` | `roles`, `empresas`, `personas`, `telefonos`, `correos`, `administradores`, `guardias`, `residentes` |
+| `/api/infraestructura/` | `apartamentos`, `parqueaderos`, `asambleas` |
+| `/api/accesos/` | `turnos`, `registros-acceso` |
+| `/api/visitas/` | `autorizaciones` |
+| `/api/financiero/` | `tarifas`, `pagos`, `recaudos` |
+| `/api/novedades/` | `incidentes`, `solicitudes` |
 
 Los listados admiten filtros por query params en vehículos, apartamentos, parqueaderos, turnos, registros de acceso y autorizaciones de visita.
 
