@@ -1,5 +1,7 @@
+from django.contrib.auth.hashers import make_password
+
 from config.test_helpers import APITestCaseBase
-from personas.models import Persona
+from personas.models import Persona, Rol
 from rest_framework_simplejwt.tokens import AccessToken
 from usuarios.authentication import PerfilJWTAuthentication
 from usuarios.models import Perfil
@@ -92,6 +94,34 @@ class LoginTests(APITestCaseBase):
         self.assertEqual(datos["num_documento"], "1000000001")
         self.assertEqual(datos["nombre_completo"], "Ana Lopez Gomez")
         self.assertEqual(datos["rol"], "Administrador")
+        self.assertEqual(datos["rol_normalizado"], "Administrador")
+
+    def test_login_normaliza_el_rol_guarda(self):
+        rol = Rol.objects.create(nombre_rol="Guarda")
+        Persona.objects.create(
+            num_documento="1000000099",
+            tipo_documento="CC",
+            primer_nombre="Rocio",
+            primer_apellido="Vega",
+            segundo_apellido="Luna",
+            id_rol=rol,
+        )
+        Perfil.objects.create(
+            doc_persona_id="1000000099",
+            contrasenia=make_password("ClaveSegura2026!"),
+            estado_perfil=True,
+        )
+
+        respuesta = self.client.post(
+            self.URL_LOGIN,
+            {"num_documento": "1000000099", "contrasenia": "ClaveSegura2026!"},
+            format="json",
+        )
+
+        self.assertEqual(respuesta.status_code, 200, respuesta.content)
+        datos = respuesta.json()
+        self.assertEqual(datos["rol"], "Guarda")
+        self.assertEqual(datos["rol_normalizado"], "Guardia")
 
     def test_login_credenciales_invalidas(self):
         respuesta = self.client.post(

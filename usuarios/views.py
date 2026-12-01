@@ -65,12 +65,13 @@ class LoginView(APIView):
             if parte
         )
         rol = persona.id_rol.nombre_rol if persona.id_rol_id else ""
-        rol = ALIAS_ROLES.get(rol, rol)
+        rol_normalizado = ALIAS_ROLES.get(rol, rol)
 
         refresh = RefreshToken()
         refresh["user_id"] = str(perfil.doc_persona_id)
         refresh["num_documento"] = perfil.doc_persona_id
         refresh["rol"] = rol
+        refresh["rol_normalizado"] = rol_normalizado
 
         return Response(
             {
@@ -79,6 +80,7 @@ class LoginView(APIView):
                 "num_documento": perfil.doc_persona_id,
                 "nombre_completo": nombre_completo,
                 "rol": rol,
+                "rol_normalizado": rol_normalizado,
             },
             status=status.HTTP_200_OK,
         )

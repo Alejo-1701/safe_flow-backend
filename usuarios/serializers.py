@@ -26,3 +26,4 @@ class LoginResponseSerializer(serializers.Serializer):
     num_documento = serializers.CharField(read_only=True)
     nombre_completo = serializers.CharField(read_only=True)
     rol = serializers.CharField(read_only=True)
+    rol_normalizado = serializers.CharField(read_only=True)
