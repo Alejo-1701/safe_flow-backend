@@ -9,6 +9,7 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
 from accesos.models import Turno
+from config.permissions import SoloAdministrador
 from config.views import IntegridadModelViewSet
 
 from .models import Pago, Recaudo, Tarifa
@@ -24,11 +25,13 @@ from .serializers import (
 class TarifaViewSet(IntegridadModelViewSet):
     queryset = Tarifa.objects.all().order_by("id_tarifa")
     serializer_class = TarifaSerializer
+    permission_classes = [SoloAdministrador]
 
 
 class PagoViewSet(IntegridadModelViewSet):
     queryset = Pago.objects.all().order_by("id_pago")
     serializer_class = PagoSerializer
+    permission_classes = [SoloAdministrador]
     http_method_names = ["get", "post", "head", "options"]
 
     @extend_schema(
@@ -79,4 +82,5 @@ class PagoViewSet(IntegridadModelViewSet):
 class RecaudoViewSet(IntegridadModelViewSet):
     queryset = Recaudo.objects.all().order_by("numero_factura")
     serializer_class = RecaudoSerializer
+    permission_classes = [SoloAdministrador]
     http_method_names = ["get", "post", "head", "options"]

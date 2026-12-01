@@ -7,6 +7,11 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
+from config.permissions import (
+    AccesosPermiso,
+    AdministradorYGuardia,
+    ScopingResidenteMixin,
+)
 from config.views import IntegridadModelViewSet
 from infraestructura.models import Parqueadero
 from vehiculos.models import Vehiculo
@@ -22,6 +27,7 @@ from .serializers import (
 
 class TurnoViewSet(IntegridadModelViewSet):
     serializer_class = TurnoSerializer
+    permission_classes = [AdministradorYGuardia]
     http_method_names = ["get", "post", "patch", "head", "options"]
 
     def get_queryset(self):
@@ -39,9 +45,11 @@ class TurnoViewSet(IntegridadModelViewSet):
         return queryset
 
 
-class RegistroAccesoViewSet(IntegridadModelViewSet):
+class RegistroAccesoViewSet(ScopingResidenteMixin, IntegridadModelViewSet):
     serializer_class = RegistroAccesoSerializer
+    permission_classes = [AccesosPermiso]
     http_method_names = ["get", "post", "patch", "head", "options"]
+    campo_propietario = "placa__doc_propietario_id"
 
     def get_queryset(self):
         queryset = RegistroAcceso.objects.select_related(
@@ -67,7 +75,7 @@ class RegistroAccesoViewSet(IntegridadModelViewSet):
                     Q(fecha_salida__isnull=False) | Q(hora_salida__isnull=False)
                 )
 
-        return queryset
+        return self.filtrar_por_rol(queryset)
 
     @extend_schema(
         request=IngresoRequestSerializer,

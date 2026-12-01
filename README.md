@@ -82,6 +82,26 @@ Los listados admiten filtros por query params en vehículos, apartamentos, parqu
 
 Todos los endpoints requieren `Authorization: Bearer <access>`, excepto `POST /api/usuarios/login/`, `POST /api/token/refresh/`, `GET /api/schema/` y `GET /api/docs/`.
 
+### Permisos por rol
+
+Un usuario autenticado sin permiso sobre el recurso recibe `403`. Un recurso propio o ajeno que no existe para el rol devuelve `404` (el rol Residente solo ve sus propios registros).
+
+| Recursos | Administrador | Guardia | Residente |
+| --- | --- | --- | --- |
+| `personas/*`, `usuarios/perfiles`, `financiero/*`, `infraestructura/asambleas` | CRUD | Sin acceso | Sin acceso |
+| `accesos/turnos` | CRUD | CRUD | Sin acceso |
+| `accesos/registros-acceso` | CRUD | CRUD | Lectura de sus propios registros |
+| `vehiculos` | CRUD | Lectura | CRUD de sus propios vehículos |
+| `visitas/autorizaciones` | CRUD | CRUD | CRUD de sus propias autorizaciones |
+| `novedades/incidentes` | GET, POST | GET, POST | Sin acceso |
+| `novedades/solicitudes` | GET, POST, PATCH | GET, POST, PATCH | GET y POST propios |
+| `infraestructura/apartamentos` | CRUD | Lectura | Lectura de su apartamento |
+| `infraestructura/parqueaderos` | CRUD | Lectura | Lectura de sus celdas |
+| `comun/notificaciones` | CRUD | CRUD | Lectura de las propias |
+| `comun/notificacion-estados` | CRUD | CRUD | Sin acceso |
+
+Al crear un vehículo, una autorización o una solicitud, el Residente no necesita enviar su documento: el servidor lo asigna desde el token. Si intenta enviar el documento de otra persona, responde `403`.
+
 ### Contactos
 
 Una persona puede tener varios teléfonos y varios correos. La identidad de cada contacto es la pareja `(doc_persona, telefono)` o `(doc_persona, email)`.
@@ -124,9 +144,9 @@ El login acepta `num_documento` y `contrasenia`. Las acciones responden `400` an
 
 - Las tablas ya existen en Neon: los modelos usan `managed=False`, `db_table` exacto y foreign keys con `DO_NOTHING`. No se ejecutan migraciones propias.
 - La contraseña de `Perfil` se valida, se hashea con `make_password` y se expone como `write_only`.
-- Los endpoints requieren JWT válido (`Authorization: Bearer <access>`), excepto login, refresh, esquema y documentación. El control por rol fino queda preparado para afinar por recurso; por ahora Administrador, Guardia y Residente acceden autenticados.
+- Los endpoints requieren JWT válido (`Authorization: Bearer <access>`), excepto login, refresh, esquema y documentación. La autorización se aplica por rol en `config/permissions.py` y el Residente queda limitado a sus propios registros.
 - Cada router define un `root_view_name` propio para evitar nombres duplicados.
-- `/admin/` no está expuesto: Neon no contiene las tablas de `django.contrib`.
+- `/admin/` no está ruteado en `config/urls.py`; por eso responde `404` aunque la base tenga las tablas de `django.contrib`.
 - Frontend y documentación de arquitectura quedan fuera de este repositorio.
 
 ## Despliegue
@@ -141,5 +161,6 @@ Los archivos estáticos de Swagger requieren servir `STATIC_ROOT` con el servido
 
 ## Pendientes
 
-- Control de acceso por rol fino: la base de autenticación y roles está activa; falta definir la matriz por recurso/ownership cuando el front confirme flujos de Guardia y Residente.
-- Scoping por propietario/residente: hoy un usuario autenticado puede consultar recursos fuera de su ámbito si conoce el endpoint.
+- Ajustar la matriz de permisos cuando el frontend confirme nuevos flujos de Guardia y Residente.
+- En autorizaciones de visita, limitar la placa a vehículos propios o del visitante; hoy solo se exige que el vehículo exista.
+- El frontend debe enviar `Authorization: Bearer <access>` en cada petición, renovar con `/api/token/refresh/` y consumir las listas paginadas.

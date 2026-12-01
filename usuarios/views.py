@@ -10,6 +10,8 @@ from rest_framework_simplejwt.serializers import TokenRefreshSerializer
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenRefreshView
 
+from config.permissions import SoloAdministrador
+
 from .models import Perfil
 from .serializers import LoginRequestSerializer, LoginResponseSerializer, PerfilSerializer
 from .services import PerfilService
@@ -113,6 +115,7 @@ class PerfilTokenRefreshView(TokenRefreshView):
 
 class PerfilViewSet(viewsets.ModelViewSet):
     serializer_class = PerfilSerializer
+    permission_classes = [SoloAdministrador]
 
     def get_queryset(self):
         return PerfilService.listar()
