@@ -8,7 +8,7 @@ from rest_framework import serializers
 
 from accesos import serializers as accesos_serializers
 from comun import serializers as comun_serializers
-from config.test_helpers import APITestCaseBase, RUTAS_CRUD, RUTAS_SOLO_LECTURA
+from config.test_helpers import APITestCaseBase, RUTAS_CRUD
 from financiero import serializers as financiero_serializers
 from infraestructura import serializers as infraestructura_serializers
 from novedades import serializers as novedades_serializers
@@ -91,17 +91,14 @@ class SuperficieAPITests(APITestCaseBase):
         respuesta = self.client.get("/admin/")
         self.assertEqual(respuesta.status_code, 404)
 
-    def test_las_23_rutas_responden_get(self):
-        for ruta in RUTAS_CRUD + RUTAS_SOLO_LECTURA:
+    def test_rutas_declaradas_responden_get(self):
+        for ruta in RUTAS_CRUD:
             with self.subTest(ruta=ruta):
                 respuesta = self.client.get(ruta)
                 self.assertEqual(respuesta.status_code, 200, respuesta.content)
 
-    def test_escritura_en_rutas_declaradas(self):
-        self.assertEqual(len(RUTAS_CRUD), 11)
-        self.assertEqual(len(RUTAS_SOLO_LECTURA), 3)
-        for ruta in RUTAS_SOLO_LECTURA:
-            self.comprobar_solo_lectura(ruta)
+    def test_todas_las_rutas_declaradas_son_crud(self):
+        self.assertEqual(len(RUTAS_CRUD), 14)
 
     def test_detalle_inexistente_devuelve_404(self):
         respuesta = self.client.get("/api/accesos/turnos/9999999999/")

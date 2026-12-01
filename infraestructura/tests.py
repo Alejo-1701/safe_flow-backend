@@ -6,9 +6,69 @@ ASAMBLEAS = "/api/infraestructura/asambleas/"
 
 
 class InfraestructuraAPITests(APITestCaseBase):
-    def test_solo_lectura_de_apartamentos_y_parqueaderos(self):
-        for ruta in (APARTAMENTOS, PARQUEADEROS):
-            self.comprobar_solo_lectura(ruta)
+    def test_ciclo_crud_de_apartamentos(self):
+        respuesta = self.client.post(
+            APARTAMENTOS,
+            {"torre": "B", "numero_apto": "201", "doc_propietario": "1000000002"},
+            format="json",
+        )
+        self.assertEqual(respuesta.status_code, 201, respuesta.content)
+        id_apartamento = respuesta.json()["id_apartamento"]
+
+        detalle = f"{APARTAMENTOS}{id_apartamento}/"
+        self.comprobar_get(detalle)
+
+        respuesta = self.client.put(
+            detalle,
+            {"torre": "B", "numero_apto": "201", "doc_propietario": "1000000003"},
+            format="json",
+        )
+        self.assertEqual(respuesta.status_code, 200, respuesta.content)
+        self.assertEqual(respuesta.json()["doc_propietario"], "1000000003")
+
+        respuesta = self.client.patch(detalle, {"numero_apto": "202"}, format="json")
+        self.assertEqual(respuesta.status_code, 200, respuesta.content)
+        self.assertEqual(respuesta.json()["numero_apto"], "202")
+
+        respuesta = self.client.delete(detalle)
+        self.assertEqual(respuesta.status_code, 204, respuesta.content)
+
+    def test_ciclo_crud_de_parqueaderos(self):
+        respuesta = self.client.post(
+            PARQUEADEROS,
+            {
+                "id_parqueadero": "P-100",
+                "tipo_celda": "Carro",
+                "estado": "Disponible",
+                "id_apto_asignado": 402,
+            },
+            format="json",
+        )
+        self.assertEqual(respuesta.status_code, 201, respuesta.content)
+        self.assertEqual(respuesta.json()["id_parqueadero"], "P-100")
+
+        detalle = f"{PARQUEADEROS}P-100/"
+        self.comprobar_get(detalle)
+
+        respuesta = self.client.put(
+            detalle,
+            {
+                "id_parqueadero": "P-100",
+                "tipo_celda": "Carro",
+                "estado": "Ocupado",
+                "id_apto_asignado": 402,
+            },
+            format="json",
+        )
+        self.assertEqual(respuesta.status_code, 200, respuesta.content)
+        self.assertEqual(respuesta.json()["estado"], "Ocupado")
+
+        respuesta = self.client.patch(detalle, {"estado": "Disponible"}, format="json")
+        self.assertEqual(respuesta.status_code, 200, respuesta.content)
+        self.assertEqual(respuesta.json()["estado"], "Disponible")
+
+        respuesta = self.client.delete(detalle)
+        self.assertEqual(respuesta.status_code, 204, respuesta.content)
 
     def test_asambleas_responden_get(self):
         self.comprobar_get(ASAMBLEAS)
