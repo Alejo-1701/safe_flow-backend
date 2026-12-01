@@ -10,7 +10,7 @@ from rest_framework_simplejwt.serializers import TokenRefreshSerializer
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenRefreshView
 
-from config.permissions import SoloAdministrador
+from config.permissions import ALIAS_ROLES, SoloAdministrador
 
 from .models import Perfil
 from .serializers import LoginRequestSerializer, LoginResponseSerializer, PerfilSerializer
@@ -65,6 +65,7 @@ class LoginView(APIView):
             if parte
         )
         rol = persona.id_rol.nombre_rol if persona.id_rol_id else ""
+        rol = ALIAS_ROLES.get(rol, rol)
 
         refresh = RefreshToken()
         refresh["user_id"] = str(perfil.doc_persona_id)
