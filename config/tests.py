@@ -8,7 +8,7 @@ from rest_framework import serializers
 
 from accesos import serializers as accesos_serializers
 from comun import serializers as comun_serializers
-from config.test_helpers import APITestCaseBase, RUTAS_CRUD
+from config.test_helpers import APITestCaseBase, RUTAS_LISTADO
 from financiero import serializers as financiero_serializers
 from infraestructura import serializers as infraestructura_serializers
 from novedades import serializers as novedades_serializers
@@ -92,13 +92,43 @@ class SuperficieAPITests(APITestCaseBase):
         self.assertEqual(respuesta.status_code, 404)
 
     def test_rutas_declaradas_responden_get(self):
-        for ruta in RUTAS_CRUD:
+        for ruta in RUTAS_LISTADO:
             with self.subTest(ruta=ruta):
                 respuesta = self.client.get(ruta)
                 self.assertEqual(respuesta.status_code, 200, respuesta.content)
 
-    def test_todas_las_rutas_declaradas_son_crud(self):
-        self.assertEqual(len(RUTAS_CRUD), 14)
+    def test_matriz_de_metodos_por_recurso(self):
+        casos = [
+            ("/api/vehiculos/", {"get", "post", "put", "patch", "delete"}, set()),
+            ("/api/comun/notificaciones/", {"get", "post", "put", "patch", "delete"}, set()),
+            ("/api/comun/notificacion-estados/", {"get", "post", "put", "patch", "delete"}, set()),
+            ("/api/usuarios/perfiles/", {"get", "post", "put", "patch", "delete"}, set()),
+            ("/api/personas/roles/", {"get", "post", "put", "patch", "delete"}, set()),
+            ("/api/personas/empresas/", {"get", "post", "put", "patch", "delete"}, set()),
+            ("/api/personas/personas/", {"get", "post", "put", "patch", "delete"}, set()),
+            ("/api/personas/administradores/", {"get", "post", "put", "patch", "delete"}, set()),
+            ("/api/personas/guardias/", {"get", "post", "put", "patch", "delete"}, set()),
+            ("/api/personas/residentes/", {"get", "post", "put", "patch", "delete"}, set()),
+            ("/api/infraestructura/apartamentos/", {"get", "post", "put", "patch", "delete"}, set()),
+            ("/api/infraestructura/parqueaderos/", {"get", "post", "put", "patch", "delete"}, set()),
+            ("/api/infraestructura/asambleas/", {"get", "post", "put", "patch", "delete"}, set()),
+            ("/api/visitas/autorizaciones/", {"get", "post", "put", "patch", "delete"}, set()),
+            ("/api/financiero/tarifas/", {"get", "post", "put", "patch", "delete"}, set()),
+            ("/api/accesos/turnos/", {"get", "post", "patch"}, {"put", "delete"}),
+            ("/api/accesos/registros-acceso/", {"get", "post", "patch"}, {"put", "delete"}),
+            ("/api/novedades/solicitudes/", {"get", "post", "patch"}, {"put", "delete"}),
+            ("/api/novedades/incidentes/", {"get", "post"}, {"put", "patch", "delete"}),
+            ("/api/financiero/pagos/", {"get", "post"}, {"put", "patch", "delete"}),
+            ("/api/financiero/recaudos/", {"get", "post"}, {"put", "patch", "delete"}),
+            ("/api/personas/telefonos/", {"get", "post"}, {"put", "patch", "delete"}),
+            ("/api/personas/correos/", {"get", "post"}, {"put", "patch", "delete"}),
+        ]
+        self.assertEqual(len(casos), len(RUTAS_LISTADO))
+        for ruta, _permitidos, denegados in casos:
+            for metodo in denegados:
+                with self.subTest(ruta=ruta, metodo=metodo):
+                    respuesta = getattr(self.client, metodo)(ruta, data={}, format="json")
+                    self.assertEqual(respuesta.status_code, 405, respuesta.content)
 
     def test_detalle_inexistente_devuelve_404(self):
         respuesta = self.client.get("/api/accesos/turnos/9999999999/")

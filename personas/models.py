@@ -55,13 +55,13 @@ class Persona(models.Model):
 
 
 class PersonaTelefono(models.Model):
+    pk = models.CompositePrimaryKey("doc_persona", "telefono")
     doc_persona = models.ForeignKey(
         Persona,
         db_column="doc_persona",
         to_field="num_documento",
         on_delete=models.DO_NOTHING,
         related_name="telefonos",
-        primary_key=True,
     )
     telefono = models.CharField(max_length=15)
 
@@ -74,13 +74,13 @@ class PersonaTelefono(models.Model):
 
 
 class PersonaCorreo(models.Model):
+    pk = models.CompositePrimaryKey("doc_persona", "email")
     doc_persona = models.ForeignKey(
         Persona,
         db_column="doc_persona",
         to_field="num_documento",
         on_delete=models.DO_NOTHING,
         related_name="correos",
-        primary_key=True,
     )
     email = models.CharField(max_length=250)
 

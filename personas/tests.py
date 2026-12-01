@@ -1,5 +1,5 @@
 from config.test_helpers import APITestCaseBase
-from personas.models import Persona, PersonaCorreo, PersonaTelefono
+from personas.models import Persona
 
 DOC = "TST002"
 DOC_NUEVA = "TST003"
@@ -18,7 +18,7 @@ class PersonasCRUDTests(APITestCaseBase):
             nit_empresa_id="900123456",
         )
 
-    def test_crud_en_los_ocho_recursos(self):
+    def test_crud_en_recursos_principales(self):
         casos = [
             {
                 "nombre": "roles",
@@ -77,22 +77,6 @@ class PersonasCRUDTests(APITestCaseBase):
                 "parchear": {"primer_nombre": "Parcheada"},
             },
             {
-                "nombre": "telefonos",
-                "url": "/api/personas/telefonos/",
-                "pk": "doc_persona",
-                "crear": lambda: {"doc_persona": DOC, "telefono": "3000000001"},
-                "actualizar": lambda pk: {"doc_persona": pk, "telefono": "3000000002"},
-                "parchear": {"telefono": "3000000003"},
-            },
-            {
-                "nombre": "correos",
-                "url": "/api/personas/correos/",
-                "pk": "doc_persona",
-                "crear": lambda: {"doc_persona": DOC, "email": "nuevo@test.com"},
-                "actualizar": lambda pk: {"doc_persona": pk, "email": "actualizado@test.com"},
-                "parchear": {"email": "parcheado@test.com"},
-            },
-            {
                 "nombre": "administradores",
                 "url": "/api/personas/administradores/",
                 "pk": "numero_documento",
@@ -130,6 +114,96 @@ class PersonasCRUDTests(APITestCaseBase):
         for caso in casos:
             with self.subTest(recurso=caso["nombre"]):
                 self.ciclo_crud(caso)
+
+
+class PersonasContactosTests(APITestCaseBase):
+    def test_segundo_telefono_por_api(self):
+        respuesta = self.client.post(
+            "/api/personas/telefonos/",
+            {"doc_persona": "1000000001", "telefono": "3009998877"},
+            format="json",
+        )
+        self.assertEqual(respuesta.status_code, 201, respuesta.content)
+        listado = self.client.get("/api/personas/telefonos/?doc_persona=1000000001")
+        self.assertEqual(listado.status_code, 200, listado.content)
+        self.assertEqual(len(listado.json()), 2)
+
+    def test_telefono_duplicado_devuelve_400(self):
+        respuesta = self.client.post(
+            "/api/personas/telefonos/",
+            {"doc_persona": "1000000001", "telefono": "3001112233"},
+            format="json",
+        )
+        self.assertEqual(respuesta.status_code, 400, respuesta.content)
+
+    def test_detalle_y_borrado_de_telefono(self):
+        self.client.post(
+            "/api/personas/telefonos/",
+            {"doc_persona": "1000000001", "telefono": "3009998877"},
+            format="json",
+        )
+        detalle = self.client.get("/api/personas/telefonos/1000000001/3009998877/")
+        self.assertEqual(detalle.status_code, 200, detalle.content)
+        self.assertEqual(detalle.json()["telefono"], "3009998877")
+
+        borrado = self.client.delete("/api/personas/telefonos/1000000001/3009998877/")
+        self.assertEqual(borrado.status_code, 204, borrado.content)
+        listado = self.client.get("/api/personas/telefonos/?doc_persona=1000000001")
+        self.assertEqual(len(listado.json()), 1)
+
+    def test_telefono_no_admite_put_patch(self):
+        for metodo in ("put", "patch"):
+            with self.subTest(metodo=metodo):
+                respuesta = getattr(self.client, metodo)(
+                    "/api/personas/telefonos/1000000001/3001112233/",
+                    data={"doc_persona": "1000000001", "telefono": "3000000000"},
+                    format="json",
+                )
+                self.assertEqual(respuesta.status_code, 405, respuesta.content)
+
+    def test_segundo_correo_por_api(self):
+        respuesta = self.client.post(
+            "/api/personas/correos/",
+            {"doc_persona": "1000000001", "email": "ana.segunda@example.com"},
+            format="json",
+        )
+        self.assertEqual(respuesta.status_code, 201, respuesta.content)
+        listado = self.client.get("/api/personas/correos/?doc_persona=1000000001")
+        self.assertEqual(listado.status_code, 200, listado.content)
+        self.assertEqual(len(listado.json()), 2)
+
+    def test_correo_duplicado_devuelve_400(self):
+        respuesta = self.client.post(
+            "/api/personas/correos/",
+            {"doc_persona": "1000000001", "email": "ana@example.com"},
+            format="json",
+        )
+        self.assertEqual(respuesta.status_code, 400, respuesta.content)
+
+    def test_detalle_y_borrado_de_correo(self):
+        self.client.post(
+            "/api/personas/correos/",
+            {"doc_persona": "1000000001", "email": "ana.segunda@example.com"},
+            format="json",
+        )
+        detalle = self.client.get("/api/personas/correos/1000000001/ana.segunda@example.com/")
+        self.assertEqual(detalle.status_code, 200, detalle.content)
+        self.assertEqual(detalle.json()["email"], "ana.segunda@example.com")
+
+        borrado = self.client.delete("/api/personas/correos/1000000001/ana.segunda@example.com/")
+        self.assertEqual(borrado.status_code, 204, borrado.content)
+        listado = self.client.get("/api/personas/correos/?doc_persona=1000000001")
+        self.assertEqual(len(listado.json()), 1)
+
+    def test_correo_no_admite_put_patch(self):
+        for metodo in ("put", "patch"):
+            with self.subTest(metodo=metodo):
+                respuesta = getattr(self.client, metodo)(
+                    "/api/personas/correos/1000000001/ana@example.com/",
+                    data={"doc_persona": "1000000001", "email": "otro@example.com"},
+                    format="json",
+                )
+                self.assertEqual(respuesta.status_code, 405, respuesta.content)
 
 
 class PersonasValidacionesTests(APITestCaseBase):
@@ -191,15 +265,3 @@ class PersonasAccionesTests(APITestCaseBase):
         respuesta = self.client.get("/api/personas/correos/por-persona/1000000001/")
         self.assertEqual(respuesta.status_code, 200, respuesta.content)
         self.assertEqual(len(respuesta.json()), 1)
-
-    def test_detalle_de_telefono_se_desambigua(self):
-        PersonaTelefono.objects.create(doc_persona_id="1000000001", telefono="3009998877")
-        respuesta = self.client.get("/api/personas/telefonos/1000000001/?telefono=3009998877")
-        self.assertEqual(respuesta.status_code, 200, respuesta.content)
-        self.assertEqual(respuesta.json()["telefono"], "3009998877")
-
-    def test_detalle_de_correo_se_desambigua(self):
-        PersonaCorreo.objects.create(doc_persona_id="1000000001", email="ana.segunda@example.com")
-        respuesta = self.client.get("/api/personas/correos/1000000001/?email=ana.segunda@example.com")
-        self.assertEqual(respuesta.status_code, 200, respuesta.content)
-        self.assertEqual(respuesta.json()["email"], "ana.segunda@example.com")

@@ -24,13 +24,12 @@ class Pago(models.Model):
     fecha_caja = models.DateField()
     hora_caja = models.TimeField()
     monto_total = models.DecimalField(max_digits=12, decimal_places=2)
-    id_registro = models.ForeignKey(
+    id_registro = models.OneToOneField(
         "accesos.RegistroAcceso",
         db_column="id_registro",
         to_field="id_registro",
         on_delete=models.DO_NOTHING,
-        related_name="pagos",
-        unique=True,
+        related_name="pago",
     )
     id_turno = models.ForeignKey(
         "accesos.Turno",
@@ -47,13 +46,12 @@ class Pago(models.Model):
 
 class Recaudo(models.Model):
     numero_factura = models.AutoField(primary_key=True, db_column="numero_factura")
-    id_pago = models.ForeignKey(
+    id_pago = models.OneToOneField(
         "financiero.Pago",
         db_column="id_pago",
         to_field="id_pago",
         on_delete=models.DO_NOTHING,
-        related_name="recaudos",
-        unique=True,
+        related_name="recaudo",
     )
     id_tarifa = models.ForeignKey(
         "financiero.Tarifa",

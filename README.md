@@ -1,10 +1,10 @@
 # Safe Flow Backend
 
-API REST para la gestión de accessos, parqueaderos, residentes y novedades de conjuntos residenciales.
+API REST para la gestión de accesos, parqueaderos, residentes y novedades de conjuntos residenciales.
 
 ## Stack
 
-- Python 3.13
+- Python 3.14 (el CI usa 3.13)
 - Django 5.2 y Django REST Framework 3.18
 - drf-spectacular para el esquema OpenAPI y Swagger
 - djangorestframework-simplejwt para tokens JWT
@@ -64,14 +64,36 @@ CRUD completo (GET, POST, PUT, PATCH, DELETE):
 | `/api/` | `vehiculos` |
 | `/api/comun/` | `notificaciones`, `notificacion-estados` |
 | `/api/usuarios/` | `perfiles` |
-| `/api/personas/` | `roles`, `empresas`, `personas`, `telefonos`, `correos`, `administradores`, `guardias`, `residentes` |
+| `/api/personas/` | `roles`, `empresas`, `personas`, `administradores`, `guardias`, `residentes` |
 | `/api/infraestructura/` | `apartamentos`, `parqueaderos`, `asambleas` |
-| `/api/accesos/` | `turnos`, `registros-acceso` |
 | `/api/visitas/` | `autorizaciones` |
-| `/api/financiero/` | `tarifas`, `pagos`, `recaudos` |
-| `/api/novedades/` | `incidentes`, `solicitudes` |
+| `/api/financiero/` | `tarifas` |
+
+Métodos parciales:
+
+| Métodos | Recursos |
+| --- | --- |
+| GET, POST, PATCH (sin PUT ni DELETE) | `/api/accesos/turnos/`, `/api/accesos/registros-acceso/`, `/api/novedades/solicitudes/` |
+| GET, POST (sin PUT, PATCH ni DELETE) | `/api/novedades/incidentes/`, `/api/financiero/pagos/`, `/api/financiero/recaudos/` |
+
+Un verbo no soportado devuelve `405`. Un `DELETE` sobre un registro con dependencias devuelve `409` y el registro no se modifica.
 
 Los listados admiten filtros por query params en vehículos, apartamentos, parqueaderos, turnos, registros de acceso y autorizaciones de visita.
+
+### Contactos
+
+Una persona puede tener varios teléfonos y varios correos. La identidad de cada contacto es la pareja `(doc_persona, telefono)` o `(doc_persona, email)`.
+
+| Ruta | Resultado |
+| --- | --- |
+| `GET`, `POST` `/api/personas/telefonos/` | Lista o crea teléfonos |
+| `GET` `/api/personas/telefonos/por-persona/{doc}/` | Teléfonos de una persona |
+| `GET`, `DELETE` `/api/personas/telefonos/{doc}/{telefono}/` | Consulta o elimina un teléfono concreto |
+| `GET`, `POST` `/api/personas/correos/` | Lista o crea correos |
+| `GET` `/api/personas/correos/por-persona/{doc}/` | Correos de una persona |
+| `GET`, `DELETE` `/api/personas/correos/{doc}/{email}/` | Consulta o elimina un correo concreto |
+
+Para cambiar un teléfono o correo se elimina el registro y se crea el nuevo; no se admite `PUT` ni `PATCH` sobre la pareja de identidad.
 
 ### Acciones de solo lectura
 
@@ -82,21 +104,19 @@ Los listados admiten filtros por query params en vehículos, apartamentos, parqu
 | `/api/usuarios/perfiles/activos/` | Perfiles activos, sin contraseña |
 | `/api/personas/personas/por-rol/{id}/` | Personas de un rol |
 | `/api/personas/personas/por-empresa/{nit}/` | Personas de una empresa |
-| `/api/personas/telefonos/por-persona/{doc}/` | Teléfonos de una persona |
-| `/api/personas/correos/por-persona/{doc}/` | Correos de una persona |
-
-El detalle de teléfonos y correos usa la documentación en la URL y admite `?telefono=` o `?email=` para elegir el registro cuando hay varios.
 
 ### Acciones de escritura
 
 | Ruta | Resultado |
 | --- | --- |
 | `POST /api/usuarios/login/` | Tokens `access` y `refresh` con datos básicos del perfil |
+| `POST /api/token/refresh/` | Renueva el `access` a partir del `refresh` |
 | `POST /api/accesos/registros-acceso/ingreso/` | Registra ingreso, reserva la primera celda disponible y la marca como `Ocupado` |
+| `POST /api/accesos/registros-acceso/{id}/salida/` | Cierra el registro, marca la salida y libera la celda |
 | `POST /api/financiero/pagos/arqueo-turno/` | Compara el recaudo físico con los pagos en efectivo y actualiza el estado del turno |
 | `PATCH /api/novedades/solicitudes/{id}/cambiar-estado/` | Actualiza solo `estado_solicitud` |
 
-El login acepta `num_documento` y `contrasenia`. Las acciones responden `400` ante payload inválido; el login responde `401` para credenciales incorrectas y `403` para perfil inactivo.
+El login acepta `num_documento` y `contrasenia`. Las acciones responden `400` ante payload inválido; el login responde `401` para credenciales incorrectas y `403` para perfil inactivo. El `access` dura 60 minutos y el `refresh` 7 días.
 
 ## Decisiones
 

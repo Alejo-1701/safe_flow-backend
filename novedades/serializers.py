@@ -20,7 +20,7 @@ class SolicitudSerializer(serializers.ModelSerializer):
             "fecha_solicitud",
             "estado_solicitud",
         ]
-        read_only_fields = ["id_solicitud"]
+        read_only_fields = ["id_solicitud", "estado_solicitud"]
 
 
 class CambiarEstadoRequestSerializer(serializers.Serializer):

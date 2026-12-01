@@ -149,3 +149,7 @@ class FinancieroAPITests(APITestCaseBase):
         self.assertEqual(Decimal(datos["diferencia"]), Decimal("0.00"))
         self.assertEqual(datos["estado"], "Cuadrado")
         self.assertEqual(Turno.objects.get(pk=1).estado, "Cuadrado")
+
+    def test_eliminar_tarifa_referenciada_devuelve_409(self):
+        respuesta = self.client.delete(f"{TARIFAS}1/")
+        self.assertEqual(respuesta.status_code, 409, respuesta.content)

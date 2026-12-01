@@ -1,11 +1,13 @@
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema
-from rest_framework import status, viewsets
+from rest_framework import status
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
+from config.views import IntegridadModelViewSet
 from infraestructura.models import Parqueadero
 from vehiculos.models import Vehiculo
 
@@ -18,12 +20,14 @@ from .serializers import (
 )
 
 
-class TurnoViewSet(viewsets.ModelViewSet):
+class TurnoViewSet(IntegridadModelViewSet):
     serializer_class = TurnoSerializer
     http_method_names = ["get", "post", "patch", "head", "options"]
 
     def get_queryset(self):
-        queryset = Turno.objects.select_related("num_documento_guardia").all().order_by("-fecha_turno", "-id_turno")
+        queryset = Turno.objects.select_related("num_documento_guardia").all().order_by(
+            "-fecha_turno", "-id_turno"
+        )
         fecha_turno = self.request.query_params.get("fecha_turno")
         guardia = self.request.query_params.get("num_documento_guardia")
 
@@ -35,12 +39,14 @@ class TurnoViewSet(viewsets.ModelViewSet):
         return queryset
 
 
-class RegistroAccesoViewSet(viewsets.ModelViewSet):
+class RegistroAccesoViewSet(IntegridadModelViewSet):
     serializer_class = RegistroAccesoSerializer
     http_method_names = ["get", "post", "patch", "head", "options"]
 
     def get_queryset(self):
-        queryset = RegistroAcceso.objects.select_related("placa", "id_turno", "celda_asignada").all().order_by("-id_registro")
+        queryset = RegistroAcceso.objects.select_related(
+            "placa", "id_turno", "celda_asignada"
+        ).all().order_by("-id_registro")
         placa = self.request.query_params.get("placa")
         id_turno = self.request.query_params.get("id_turno")
         fecha_entrada = self.request.query_params.get("fecha_entrada")
@@ -52,8 +58,14 @@ class RegistroAccesoViewSet(viewsets.ModelViewSet):
             queryset = queryset.filter(id_turno=id_turno)
         if fecha_entrada:
             queryset = queryset.filter(fecha_entrada=fecha_entrada)
-        if en_parqueadero and en_parqueadero.lower() == "true":
-            queryset = queryset.filter(fecha_salida__isnull=True, hora_salida__isnull=True)
+        if en_parqueadero is not None:
+            valor = en_parqueadero.strip().lower()
+            if valor in ("true", "1"):
+                queryset = queryset.filter(fecha_salida__isnull=True, hora_salida__isnull=True)
+            elif valor in ("false", "0"):
+                queryset = queryset.filter(
+                    Q(fecha_salida__isnull=False) | Q(hora_salida__isnull=False)
+                )
 
         return queryset
 
@@ -89,11 +101,12 @@ class RegistroAccesoViewSet(viewsets.ModelViewSet):
             if celda is None:
                 raise ValidationError("No hay celdas disponibles en el parqueadero.")
 
+            ahora = timezone.localtime()
             registro = RegistroAcceso.objects.create(
                 placa=vehiculo,
                 id_turno=turno,
-                fecha_entrada=timezone.localdate(),
-                hora_entrada=timezone.localtime().time(),
+                fecha_entrada=ahora.date(),
+                hora_entrada=ahora.time().replace(microsecond=0),
                 celda_asignada=celda,
             )
             celda.estado = "Ocupado"
@@ -107,3 +120,18 @@ class RegistroAccesoViewSet(viewsets.ModelViewSet):
             }
         )
         return Response(respuesta.data, status=status.HTTP_201_CREATED)
+
+    @action(detail=True, methods=["post"], url_path="salida")
+    def salida(self, request, pk=None):
+        registro = self.get_object()
+        if registro.fecha_salida is not None or registro.hora_salida is not None:
+            raise ValidationError("El registro ya tiene salida registrada.")
+        ahora = timezone.localtime()
+        registro.fecha_salida = ahora.date()
+        registro.hora_salida = ahora.time().replace(microsecond=0)
+        registro.save(update_fields=["fecha_salida", "hora_salida"])
+        if registro.celda_asignada_id:
+            Parqueadero.objects.filter(pk=registro.celda_asignada_id).update(
+                estado="Disponible"
+            )
+        return Response(self.get_serializer(registro).data, status=status.HTTP_200_OK)

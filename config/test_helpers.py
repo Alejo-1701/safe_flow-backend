@@ -1,6 +1,6 @@
 from rest_framework.test import APITestCase
 
-RUTAS_CRUD = (
+RUTAS_LISTADO = (
     "/api/vehiculos/",
     "/api/comun/notificaciones/",
     "/api/comun/notificacion-estados/",
@@ -15,6 +15,15 @@ RUTAS_CRUD = (
     "/api/personas/residentes/",
     "/api/infraestructura/apartamentos/",
     "/api/infraestructura/parqueaderos/",
+    "/api/infraestructura/asambleas/",
+    "/api/accesos/turnos/",
+    "/api/accesos/registros-acceso/",
+    "/api/visitas/autorizaciones/",
+    "/api/financiero/tarifas/",
+    "/api/financiero/pagos/",
+    "/api/financiero/recaudos/",
+    "/api/novedades/incidentes/",
+    "/api/novedades/solicitudes/",
 )
 
 

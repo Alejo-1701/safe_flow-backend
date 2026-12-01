@@ -1,10 +1,10 @@
-from rest_framework import viewsets
+from config.views import IntegridadModelViewSet
 
 from .models import AutorizacionVisita
 from .serializers import AutorizacionVisitaSerializer
 
 
-class AutorizacionVisitaViewSet(viewsets.ModelViewSet):
+class AutorizacionVisitaViewSet(IntegridadModelViewSet):
     serializer_class = AutorizacionVisitaSerializer
 
     def get_queryset(self):

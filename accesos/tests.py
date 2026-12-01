@@ -79,3 +79,72 @@ class AccesosAPITests(APITestCaseBase):
         self.assertEqual(datos["celda_asignada"], "P-001")
         self.assertIn("celda asignada", datos["mensaje"].lower())
         self.assertEqual(Parqueadero.objects.get(pk="P-001").estado, "Ocupado")
+
+    def test_patch_salida_libera_celda(self):
+        ingreso = self.client.post(
+            f"{REGISTROS}ingreso/",
+            {"placa": "ABC123", "id_turno": 1},
+            format="json",
+        )
+        self.assertEqual(ingreso.status_code, 201, ingreso.content)
+        id_registro = ingreso.json()["id_registro"]
+        self.assertEqual(Parqueadero.objects.get(pk="P-001").estado, "Ocupado")
+
+        respuesta = self.client.patch(
+            f"{REGISTROS}{id_registro}/",
+            {"fecha_salida": "2026-11-25", "hora_salida": "12:00:00"},
+            format="json",
+        )
+        self.assertEqual(respuesta.status_code, 200, respuesta.content)
+        self.assertFalse(respuesta.json()["en_parqueadero"])
+        self.assertEqual(Parqueadero.objects.get(pk="P-001").estado, "Disponible")
+
+    def test_action_salida_libera_celda(self):
+        ingreso = self.client.post(
+            f"{REGISTROS}ingreso/",
+            {"placa": "ABC123", "id_turno": 1},
+            format="json",
+        )
+        self.assertEqual(ingreso.status_code, 201, ingreso.content)
+        id_registro = ingreso.json()["id_registro"]
+
+        respuesta = self.client.post(f"{REGISTROS}{id_registro}/salida/", format="json")
+        self.assertEqual(respuesta.status_code, 200, respuesta.content)
+        self.assertFalse(respuesta.json()["en_parqueadero"])
+        self.assertEqual(Parqueadero.objects.get(pk="P-001").estado, "Disponible")
+
+    def test_patch_sin_salida_no_cierra_registro(self):
+        ingreso = self.client.post(
+            f"{REGISTROS}ingreso/",
+            {"placa": "ABC123", "id_turno": 1},
+            format="json",
+        )
+        id_registro = ingreso.json()["id_registro"]
+        respuesta = self.client.patch(
+            f"{REGISTROS}{id_registro}/",
+            {"celda_asignada": "P-002"},
+            format="json",
+        )
+        self.assertEqual(respuesta.status_code, 200, respuesta.content)
+        self.assertTrue(respuesta.json()["en_parqueadero"])
+        self.assertIsNone(respuesta.json()["fecha_salida"])
+        self.assertIsNone(respuesta.json()["hora_salida"])
+
+    def test_filtro_en_parqueadero_false(self):
+        respuesta = self.client.get(REGISTROS, {"en_parqueadero": "false"})
+        self.assertEqual(respuesta.status_code, 200, respuesta.content)
+        datos = respuesta.json()
+        self.assertTrue(datos)
+        self.assertTrue(all(not item["en_parqueadero"] for item in datos))
+
+    def test_ingreso_hora_entrada_sin_microsegundos(self):
+        respuesta = self.client.post(
+            f"{REGISTROS}ingreso/",
+            {"placa": "ABC123", "id_turno": 1},
+            format="json",
+        )
+        self.assertEqual(respuesta.status_code, 201, respuesta.content)
+        id_registro = respuesta.json()["id_registro"]
+        detalle = self.client.get(f"{REGISTROS}{id_registro}/")
+        hora = detalle.json()["hora_entrada"]
+        self.assertRegex(hora, r"^\d{2}:\d{2}:\d{2}$")

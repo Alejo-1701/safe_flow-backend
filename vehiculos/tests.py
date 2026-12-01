@@ -62,3 +62,7 @@ class VehiculoCRUDTests(APITestCaseBase):
         respuesta = self.client.get(URL, {"tipo": "carro"})
         self.assertEqual(respuesta.status_code, 200)
         self.assertEqual(len(respuesta.json()), 1)
+
+    def test_eliminar_vehiculo_con_registros_devuelve_409(self):
+        respuesta = self.client.delete(f"{URL}ABC123/")
+        self.assertEqual(respuesta.status_code, 409, respuesta.content)

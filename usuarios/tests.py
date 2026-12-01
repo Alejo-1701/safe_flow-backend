@@ -120,3 +120,45 @@ class LoginTests(APITestCaseBase):
         self.assertEqual(perfil.pk, "1000000001")
         self.assertTrue(perfil.is_authenticated)
         self.assertFalse(perfil.is_anonymous)
+
+    def test_refresh_devuelve_access_con_rol(self):
+        login = self.client.post(
+            self.URL_LOGIN,
+            {"num_documento": "1000000001", "contrasenia": "hash-prueba-1"},
+            format="json",
+        )
+        self.assertEqual(login.status_code, 200, login.content)
+        refresh = login.json()["refresh"]
+        respuesta = self.client.post(
+            "/api/token/refresh/",
+            {"refresh": refresh},
+            format="json",
+        )
+        self.assertEqual(respuesta.status_code, 200, respuesta.content)
+        access = AccessToken(respuesta.json()["access"])
+        self.assertEqual(access["rol"], "Administrador")
+
+    def test_refresh_invalido_devuelve_401(self):
+        respuesta = self.client.post(
+            "/api/token/refresh/",
+            {"refresh": "token.invalido.valor"},
+            format="json",
+        )
+        self.assertEqual(respuesta.status_code, 401, respuesta.content)
+
+    def test_login_contrasena_texto_plano_devuelve_401(self):
+        Persona.objects.create(
+            num_documento="TST009",
+            tipo_documento="CC",
+            primer_nombre="Plano",
+            primer_apellido="Texto",
+            segundo_apellido="Prueba",
+            id_rol_id=1,
+        )
+        Perfil.objects.create(doc_persona_id="TST009", contrasenia="texto-plano", estado_perfil=True)
+        respuesta = self.client.post(
+            self.URL_LOGIN,
+            {"num_documento": "TST009", "contrasenia": "texto-plano"},
+            format="json",
+        )
+        self.assertEqual(respuesta.status_code, 401, respuesta.content)

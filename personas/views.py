@@ -1,5 +1,4 @@
 from django.http import Http404
-from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -157,7 +156,7 @@ class PersonaTelefonoViewSet(viewsets.ModelViewSet):
 
     def get_object(self):
         obj = PersonaTelefonoService.obtener(
-            self.kwargs["pk"], self.request.query_params.get("telefono")
+            self.kwargs["doc_persona"], self.kwargs["telefono"]
         )
         if obj is None:
             raise Http404
@@ -170,23 +169,10 @@ class PersonaTelefonoViewSet(viewsets.ModelViewSet):
         objeto = PersonaTelefonoService.crear(serializer.validated_data)
         return Response(self.get_serializer(objeto).data, status=status.HTTP_201_CREATED)
 
-    def update(self, request, *args, **kwargs):
-        partial = kwargs.pop("partial", False)
-        instancia = self.get_object()
-        serializer = self.get_serializer(instancia, data=request.data, partial=partial)
-        serializer.is_valid(raise_exception=True)
-        objeto = PersonaTelefonoService.actualizar(instancia, serializer.validated_data)
-        return Response(self.get_serializer(objeto).data, status=status.HTTP_200_OK)
-
-    def partial_update(self, request, *args, **kwargs):
-        kwargs["partial"] = True
-        return self.update(request, *args, **kwargs)
-
     def destroy(self, request, *args, **kwargs):
         PersonaTelefonoService.eliminar(self.get_object())
         return Response(status=status.HTTP_204_NO_CONTENT)
 
-    @action(detail=False, methods=["get"], url_path=r"por-persona/(?P<doc_persona>[^/.]+)")
     def por_persona(self, request, doc_persona=None):
         queryset = PersonaTelefonoService.listar_por_persona(doc_persona)
         return Response(self.get_serializer(queryset, many=True).data)
@@ -204,7 +190,7 @@ class PersonaCorreoViewSet(viewsets.ModelViewSet):
 
     def get_object(self):
         obj = PersonaCorreoService.obtener(
-            self.kwargs["pk"], self.request.query_params.get("email")
+            self.kwargs["doc_persona"], self.kwargs["email"]
         )
         if obj is None:
             raise Http404
@@ -217,23 +203,10 @@ class PersonaCorreoViewSet(viewsets.ModelViewSet):
         objeto = PersonaCorreoService.crear(serializer.validated_data)
         return Response(self.get_serializer(objeto).data, status=status.HTTP_201_CREATED)
 
-    def update(self, request, *args, **kwargs):
-        partial = kwargs.pop("partial", False)
-        instancia = self.get_object()
-        serializer = self.get_serializer(instancia, data=request.data, partial=partial)
-        serializer.is_valid(raise_exception=True)
-        objeto = PersonaCorreoService.actualizar(instancia, serializer.validated_data)
-        return Response(self.get_serializer(objeto).data, status=status.HTTP_200_OK)
-
-    def partial_update(self, request, *args, **kwargs):
-        kwargs["partial"] = True
-        return self.update(request, *args, **kwargs)
-
     def destroy(self, request, *args, **kwargs):
         PersonaCorreoService.eliminar(self.get_object())
         return Response(status=status.HTTP_204_NO_CONTENT)
 
-    @action(detail=False, methods=["get"], url_path=r"por-persona/(?P<doc_persona>[^/.]+)")
     def por_persona(self, request, doc_persona=None):
         queryset = PersonaCorreoService.listar_por_persona(doc_persona)
         return Response(self.get_serializer(queryset, many=True).data)

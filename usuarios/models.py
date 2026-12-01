@@ -2,7 +2,7 @@ from django.db import models
 
 
 class Perfil(models.Model):
-    doc_persona = models.ForeignKey(
+    doc_persona = models.OneToOneField(
         "personas.Persona",
         primary_key=True,
         db_column="doc_persona",

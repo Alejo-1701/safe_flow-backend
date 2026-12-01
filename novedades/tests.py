@@ -51,7 +51,7 @@ class NovedadesAPITests(APITestCaseBase):
         detalle = f"{SOLICITUDES}{id_solicitud}/"
         self.comprobar_get(detalle)
         respuesta = self.client.patch(
-            detalle,
+            f"{detalle}cambiar-estado/",
             {"estado_solicitud": "Rechazada"},
             format="json",
         )

@@ -1,6 +1,9 @@
 from django.utils import timezone
 from rest_framework import serializers
-from .models import Turno, RegistroAcceso
+
+from infraestructura.models import Parqueadero
+
+from .models import RegistroAcceso, Turno
 
 
 class TurnoSerializer(serializers.ModelSerializer):
@@ -10,20 +13,24 @@ class TurnoSerializer(serializers.ModelSerializer):
         model = Turno
         fields = [
             "id_turno",
+            "num_documento_guardia",
+            "guardia_nombre",
             "fecha_turno",
             "hora_inicio",
             "hora_fin",
             "recaudo_fisico",
             "observaciones",
             "estado",
-            "num_documento_guardia",
-            "guardia_nombre",
         ]
         read_only_fields = ["id_turno"]
 
     def get_guardia_nombre(self, obj):
-        if obj.num_documento_guardia:
-            return f"{obj.num_documento_guardia.primer_nombre} {obj.num_documento_guardia.primer_apellido}"
+        guardia = obj.num_documento_guardia
+        if not guardia:
+            return None
+        persona = guardia.numero_documento if hasattr(guardia, "numero_documento") else guardia
+        if hasattr(persona, "primer_nombre"):
+            return f"{persona.primer_nombre} {persona.primer_apellido}"
         return None
 
 
@@ -38,11 +45,11 @@ class RegistroAccesoSerializer(serializers.ModelSerializer):
             "placa",
             "vehiculo_detalle",
             "id_turno",
-            "celda_asignada",
             "fecha_entrada",
             "hora_entrada",
             "fecha_salida",
             "hora_salida",
+            "celda_asignada",
             "en_parqueadero",
         ]
         read_only_fields = ["id_registro", "fecha_entrada", "hora_entrada"]
@@ -68,12 +75,19 @@ class RegistroAccesoSerializer(serializers.ModelSerializer):
         return super().create(validated_data)
 
     def update(self, instance, validated_data):
-        ahora = timezone.localtime()
-        if instance.fecha_salida is None and "fecha_salida" not in validated_data:
-            validated_data["fecha_salida"] = ahora.date()
-        if instance.hora_salida is None and "hora_salida" not in validated_data:
-            validated_data["hora_salida"] = ahora.time().replace(microsecond=0)
-        return super().update(instance, validated_data)
+        solicita_cierre = "fecha_salida" in validated_data or "hora_salida" in validated_data
+        if solicita_cierre:
+            ahora = timezone.localtime()
+            if validated_data.get("fecha_salida") is None:
+                validated_data["fecha_salida"] = ahora.date()
+            if validated_data.get("hora_salida") is None:
+                validated_data["hora_salida"] = ahora.time().replace(microsecond=0)
+        instancia = super().update(instance, validated_data)
+        if solicita_cierre and instancia.celda_asignada_id:
+            Parqueadero.objects.filter(pk=instancia.celda_asignada_id).update(
+                estado="Disponible"
+            )
+        return instancia
 
 
 class IngresoRequestSerializer(serializers.Serializer):

@@ -1,4 +1,4 @@
-from django.contrib.auth.hashers import check_password, identify_hasher
+from django.contrib.auth.hashers import check_password
 from django.http import Http404
 from drf_spectacular.utils import extend_schema
 from rest_framework import status, viewsets
@@ -6,7 +6,9 @@ from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from rest_framework_simplejwt.serializers import TokenRefreshSerializer
 from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.views import TokenRefreshView
 
 from .models import Perfil
 from .serializers import LoginRequestSerializer, LoginResponseSerializer, PerfilSerializer
@@ -15,14 +17,6 @@ from .services import PerfilService
 
 class LoginView(APIView):
     permission_classes = [AllowAny]
-
-    @staticmethod
-    def _password_valida(contrasenia: str, almacenada: str) -> bool:
-        try:
-            identify_hasher(almacenada)
-        except (ValueError, TypeError):
-            return contrasenia == almacenada
-        return check_password(contrasenia, almacenada)
 
     @extend_schema(
         request=LoginRequestSerializer,
@@ -45,13 +39,7 @@ class LoginView(APIView):
         perfil = Perfil.objects.select_related("doc_persona__id_rol").filter(
             doc_persona_id=num_documento
         ).first()
-        if perfil is None:
-            return Response(
-                {"detail": "Credenciales inválidas."},
-                status=status.HTTP_401_UNAUTHORIZED,
-            )
-
-        if not self._password_valida(contrasenia, perfil.contrasenia or ""):
+        if perfil is None or not check_password(contrasenia, perfil.contrasenia):
             return Response(
                 {"detail": "Credenciales inválidas."},
                 status=status.HTTP_401_UNAUTHORIZED,
@@ -91,6 +79,35 @@ class LoginView(APIView):
             },
             status=status.HTTP_200_OK,
         )
+
+
+class PerfilRefreshSerializer(TokenRefreshSerializer):
+    def validate(self, attrs):
+        from django.contrib.auth import get_user_model
+
+        try:
+            return super().validate(attrs)
+        except get_user_model().DoesNotExist:
+            refresh = self.token_class(attrs["refresh"])
+            data = {"access": str(refresh.access_token)}
+            from rest_framework_simplejwt.settings import api_settings
+
+            if api_settings.ROTATE_REFRESH_TOKENS:
+                if api_settings.BLACKLIST_AFTER_ROTATION:
+                    try:
+                        refresh.blacklist()
+                    except AttributeError:
+                        pass
+                refresh.set_jti()
+                refresh.set_exp()
+                refresh.set_iat()
+                refresh.outstand()
+                data["refresh"] = str(refresh)
+            return data
+
+
+class PerfilTokenRefreshView(TokenRefreshView):
+    serializer_class = PerfilRefreshSerializer
 
 
 class PerfilViewSet(viewsets.ModelViewSet):

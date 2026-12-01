@@ -119,3 +119,10 @@ class InfraestructuraAPITests(APITestCaseBase):
         )
         self.assertEqual(respuesta.status_code, 200, respuesta.content)
         self.assertEqual(respuesta.json()["des_acuerdo"], "Se aprueba el cronograma ajustado")
+
+        respuesta = self.client.delete(detalle)
+        self.assertEqual(respuesta.status_code, 204, respuesta.content)
+
+    def test_eliminar_apartamento_con_dependencias_devuelve_409(self):
+        respuesta = self.client.delete(f"{APARTAMENTOS}402/")
+        self.assertEqual(respuesta.status_code, 409, respuesta.content)

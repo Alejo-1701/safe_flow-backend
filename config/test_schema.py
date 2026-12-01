@@ -173,9 +173,30 @@ FILAS = [
     ("INSERT INTO personas VALUES (?, ?, ?, ?, ?, ?, ?, ?)", ("1000000001", "CC", "Ana", None, "Lopez", "Gomez", 1, "900123456")),
     ("INSERT INTO personas VALUES (?, ?, ?, ?, ?, ?, ?, ?)", ("1000000002", "CC", "Juan", "Diego", "Perez", "Diaz", 2, "900123456")),
     ("INSERT INTO personas VALUES (?, ?, ?, ?, ?, ?, ?, ?)", ("1000000003", "TI", "Maria", None, "Ruiz", "Castro", 3, None)),
-    ("INSERT INTO perfil VALUES (?, ?, ?)", ("1000000001", "hash-prueba-1", 1)),
-    ("INSERT INTO perfil VALUES (?, ?, ?)", ("1000000002", "hash-prueba-2", 1)),
-    ("INSERT INTO perfil VALUES (?, ?, ?)", ("1000000003", "hash-prueba-3", 0)),
+    (
+        "INSERT INTO perfil VALUES (?, ?, ?)",
+        (
+            "1000000001",
+            "pbkdf2_sha256$1000000$34IM31eNKaLFgWx8Wchz5U$+/Gi/TQ/zJsZ97PUPSL1P1bkP5b2+UJNuURKphI7VCE=",
+            1,
+        ),
+    ),
+    (
+        "INSERT INTO perfil VALUES (?, ?, ?)",
+        (
+            "1000000002",
+            "pbkdf2_sha256$1000000$GwNLqULZiY40ScRPKzy5qI$GU3khWG5AGUlm0zB/ImiHJwX5yTpHUwT7dDcXyjVACs=",
+            1,
+        ),
+    ),
+    (
+        "INSERT INTO perfil VALUES (?, ?, ?)",
+        (
+            "1000000003",
+            "pbkdf2_sha256$1000000$FEYUR4mS15epblscExo6wj$Ni2jp7G17QIXJxAhvwdcibeAmdUPFqzJjydbSj/onqI=",
+            0,
+        ),
+    ),
     ("INSERT INTO persona_telefonos VALUES (?, ?)", ("1000000001", "3001112233")),
     ("INSERT INTO persona_telefonos VALUES (?, ?)", ("1000000002", "3004455667")),
     ("INSERT INTO persona_telefonos VALUES (?, ?)", ("1000000003", "3007788990")),

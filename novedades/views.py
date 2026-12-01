@@ -1,7 +1,9 @@
 from drf_spectacular.utils import extend_schema
-from rest_framework import status, viewsets
+from rest_framework import status
 from rest_framework.decorators import action
 from rest_framework.response import Response
+
+from config.views import IntegridadModelViewSet
 
 from .models import Incidente, Solicitud
 from .serializers import (
@@ -11,13 +13,13 @@ from .serializers import (
 )
 
 
-class IncidenteViewSet(viewsets.ModelViewSet):
+class IncidenteViewSet(IntegridadModelViewSet):
     queryset = Incidente.objects.all().order_by("id_incidente")
     serializer_class = IncidenteSerializer
     http_method_names = ["get", "post", "head", "options"]
 
 
-class SolicitudViewSet(viewsets.ModelViewSet):
+class SolicitudViewSet(IntegridadModelViewSet):
     queryset = Solicitud.objects.all().order_by("id_solicitud")
     serializer_class = SolicitudSerializer
     http_method_names = ["get", "post", "patch", "head", "options"]

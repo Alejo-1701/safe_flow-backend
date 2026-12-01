@@ -1,10 +1,12 @@
-from django.urls import path, include
+from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
+from usuarios.views import PerfilTokenRefreshView
+
 urlpatterns = [
-    # Documentación interactiva Swagger / OpenAPI
     path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
     path('api/docs/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
+    path('api/token/refresh/', PerfilTokenRefreshView.as_view(), name='token_refresh'),
     path('api/', include('vehiculos.urls')),
     path('api/infraestructura/', include('infraestructura.urls')),
     path('api/comun/', include('comun.urls')),

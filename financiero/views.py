@@ -3,12 +3,13 @@ from decimal import Decimal
 from django.db import transaction
 from django.db.models import Sum
 from drf_spectacular.utils import extend_schema
-from rest_framework import status, viewsets
+from rest_framework import status
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
 from accesos.models import Turno
+from config.views import IntegridadModelViewSet
 
 from .models import Pago, Recaudo, Tarifa
 from .serializers import (
@@ -20,12 +21,12 @@ from .serializers import (
 )
 
 
-class TarifaViewSet(viewsets.ModelViewSet):
+class TarifaViewSet(IntegridadModelViewSet):
     queryset = Tarifa.objects.all().order_by("id_tarifa")
     serializer_class = TarifaSerializer
 
 
-class PagoViewSet(viewsets.ModelViewSet):
+class PagoViewSet(IntegridadModelViewSet):
     queryset = Pago.objects.all().order_by("id_pago")
     serializer_class = PagoSerializer
     http_method_names = ["get", "post", "head", "options"]
@@ -75,7 +76,7 @@ class PagoViewSet(viewsets.ModelViewSet):
         return Response(respuesta.data, status=status.HTTP_200_OK)
 
 
-class RecaudoViewSet(viewsets.ModelViewSet):
+class RecaudoViewSet(IntegridadModelViewSet):
     queryset = Recaudo.objects.all().order_by("numero_factura")
     serializer_class = RecaudoSerializer
     http_method_names = ["get", "post", "head", "options"]
