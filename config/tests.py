@@ -91,6 +91,25 @@ class SuperficieAPITests(APITestCaseBase):
         respuesta = self.client.get("/admin/")
         self.assertEqual(respuesta.status_code, 404)
 
+    def test_endpoints_protegidos_requieren_autenticacion(self):
+        self.client.force_authenticate(user=None)
+        respuesta = self.client.get("/api/vehiculos/")
+        self.assertEqual(respuesta.status_code, 401, respuesta.content)
+
+    def test_endpoints_publicos_sin_autenticacion(self):
+        self.client.force_authenticate(user=None)
+        for ruta in ("/api/schema/", "/api/docs/", "/api/token/refresh/"):
+            with self.subTest(ruta=ruta):
+                metodo = self.client.post if ruta.endswith("refresh/") else self.client.get
+                respuesta = metodo(ruta, data={} if ruta.endswith("refresh/") else None, format="json")
+                self.assertNotEqual(respuesta.status_code, 401, respuesta.content)
+
+    def test_token_invalido_devuelve_401(self):
+        self.client.force_authenticate(user=None)
+        self.client.credentials(HTTP_AUTHORIZATION="Bearer token.invalido")
+        respuesta = self.client.get("/api/vehiculos/")
+        self.assertEqual(respuesta.status_code, 401, respuesta.content)
+
     def test_rutas_declaradas_responden_get(self):
         for ruta in RUTAS_LISTADO:
             with self.subTest(ruta=ruta):
@@ -137,7 +156,7 @@ class SuperficieAPITests(APITestCaseBase):
     def test_contrasenia_no_aparece_en_listado_de_perfiles(self):
         respuesta = self.client.get("/api/usuarios/perfiles/")
         self.assertEqual(respuesta.status_code, 200)
-        for perfil in respuesta.json():
+        for perfil in respuesta.json()["results"]:
             self.assertNotIn("contrasenia", perfil)
 
 

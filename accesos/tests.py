@@ -13,12 +13,12 @@ class AccesosAPITests(APITestCaseBase):
     def test_filtro_de_turnos_por_guardia(self):
         respuesta = self.client.get(TURNOS, {"num_documento_guardia": "1000000002"})
         self.assertEqual(respuesta.status_code, 200)
-        self.assertEqual(len(respuesta.json()), 1)
+        self.assertEqual(len(respuesta.json()["results"]), 1)
 
     def test_filtro_de_registros_por_placa(self):
         respuesta = self.client.get(REGISTROS, {"placa": "abc123"})
         self.assertEqual(respuesta.status_code, 200)
-        self.assertEqual(len(respuesta.json()), 1)
+        self.assertEqual(len(respuesta.json()["results"]), 1)
 
     def test_crear_y_actualizar_turno(self):
         respuesta = self.client.post(
@@ -133,7 +133,7 @@ class AccesosAPITests(APITestCaseBase):
     def test_filtro_en_parqueadero_false(self):
         respuesta = self.client.get(REGISTROS, {"en_parqueadero": "false"})
         self.assertEqual(respuesta.status_code, 200, respuesta.content)
-        datos = respuesta.json()
+        datos = respuesta.json()["results"]
         self.assertTrue(datos)
         self.assertTrue(all(not item["en_parqueadero"] for item in datos))
 

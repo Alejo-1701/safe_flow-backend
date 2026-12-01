@@ -13,6 +13,18 @@ class Perfil(models.Model):
     contrasenia = models.CharField(max_length=255)
     estado_perfil = models.BooleanField(default=True, null=True, blank=True)
 
+    @property
+    def is_authenticated(self):
+        return True
+
+    @property
+    def is_anonymous(self):
+        return False
+
+    @property
+    def is_active(self):
+        return self.estado_perfil is True
+
     class Meta:
         managed = False
         db_table = "perfil"

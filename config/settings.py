@@ -170,8 +170,10 @@ REST_FRAMEWORK = {
         'usuarios.authentication.PerfilJWTAuthentication',
     ),
     'DEFAULT_PERMISSION_CLASSES': [
-        'rest_framework.permissions.AllowAny',
+        'rest_framework.permissions.IsAuthenticated',
     ],
+    'DEFAULT_PAGINATION_CLASS': 'config.pagination.PaginacionPorPagina',
+    'PAGE_SIZE': 20,
 }
 
 SIMPLE_JWT = {

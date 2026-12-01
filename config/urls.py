@@ -1,11 +1,20 @@
 from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
+from rest_framework.permissions import AllowAny
 
 from usuarios.views import PerfilTokenRefreshView
 
 urlpatterns = [
-    path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
-    path('api/docs/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
+    path(
+        'api/schema/',
+        SpectacularAPIView.as_view(permission_classes=[AllowAny]),
+        name='schema',
+    ),
+    path(
+        'api/docs/',
+        SpectacularSwaggerView.as_view(url_name='schema', permission_classes=[AllowAny]),
+        name='swagger-ui',
+    ),
     path('api/token/refresh/', PerfilTokenRefreshView.as_view(), name='token_refresh'),
     path('api/', include('vehiculos.urls')),
     path('api/infraestructura/', include('infraestructura.urls')),

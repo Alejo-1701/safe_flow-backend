@@ -1,5 +1,7 @@
 from rest_framework.test import APITestCase
 
+from usuarios.models import Perfil
+
 RUTAS_LISTADO = (
     "/api/vehiculos/",
     "/api/comun/notificaciones/",
@@ -28,6 +30,11 @@ RUTAS_LISTADO = (
 
 
 class APITestCaseBase(APITestCase):
+    def setUp(self):
+        super().setUp()
+        perfil = Perfil.objects.select_related("doc_persona__id_rol").get(pk="1000000001")
+        self.client.force_authenticate(user=perfil)
+
     def comprobar_get(self, ruta):
         respuesta = self.client.get(ruta)
         self.assertEqual(respuesta.status_code, 200, respuesta.content)

@@ -12,6 +12,7 @@ CLAVE_NUEVA = "OtraClaveSegura2026!"
 
 class PerfilCRUDTests(APITestCaseBase):
     def setUp(self):
+        super().setUp()
         Persona.objects.create(
             num_documento=DOC,
             tipo_documento="CC",
@@ -56,7 +57,7 @@ class PerfilCRUDTests(APITestCaseBase):
         creacion = self.client.post(URL, self.datos(), format="json")
         self.assertNotIn("contrasenia", creacion.json())
         listado = self.client.get(URL)
-        for perfil in listado.json():
+        for perfil in listado.json()["results"]:
             self.assertNotIn("contrasenia", perfil)
         detalle = self.client.get(f"{URL}{DOC}/")
         self.assertNotIn("contrasenia", detalle.json())

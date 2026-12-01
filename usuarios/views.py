@@ -107,6 +107,7 @@ class PerfilRefreshSerializer(TokenRefreshSerializer):
 
 
 class PerfilTokenRefreshView(TokenRefreshView):
+    permission_classes = [AllowAny]
     serializer_class = PerfilRefreshSerializer
 
 

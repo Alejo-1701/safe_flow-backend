@@ -18,8 +18,9 @@ class NovedadesAPITests(APITestCaseBase):
             with self.subTest(ruta=ruta):
                 respuesta = self.client.get(ruta)
                 self.assertEqual(respuesta.status_code, 200)
-                self.assertEqual(len(respuesta.json()), 1)
-                self.assertIn(campo, respuesta.json()[0])
+                resultados = respuesta.json()["results"]
+                self.assertEqual(len(resultados), 1)
+                self.assertIn(campo, resultados[0])
 
     def test_crear_incidente(self):
         respuesta = self.client.post(

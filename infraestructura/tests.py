@@ -76,12 +76,15 @@ class InfraestructuraAPITests(APITestCaseBase):
     def test_filtro_de_apartamentos_por_torre(self):
         respuesta = self.client.get(APARTAMENTOS, {"torre": "A"})
         self.assertEqual(respuesta.status_code, 200)
-        self.assertEqual(len(respuesta.json()), 1)
+        self.assertEqual(len(respuesta.json()["results"]), 1)
 
     def test_filtro_de_parqueaderos_por_estado(self):
         respuesta = self.client.get(PARQUEADEROS, {"estado": "Disponible"})
         self.assertEqual(respuesta.status_code, 200)
-        self.assertEqual([item["id_parqueadero"] for item in respuesta.json()], ["P-001"])
+        self.assertEqual(
+            [item["id_parqueadero"] for item in respuesta.json()["results"]],
+            ["P-001"],
+        )
 
     def test_crear_actualizar_asamblea(self):
         respuesta = self.client.post(

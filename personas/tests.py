@@ -8,6 +8,7 @@ NIT = "900999001"
 
 class PersonasCRUDTests(APITestCaseBase):
     def setUp(self):
+        super().setUp()
         Persona.objects.create(
             num_documento=DOC,
             tipo_documento="CC",
@@ -126,7 +127,7 @@ class PersonasContactosTests(APITestCaseBase):
         self.assertEqual(respuesta.status_code, 201, respuesta.content)
         listado = self.client.get("/api/personas/telefonos/?doc_persona=1000000001")
         self.assertEqual(listado.status_code, 200, listado.content)
-        self.assertEqual(len(listado.json()), 2)
+        self.assertEqual(len(listado.json()["results"]), 2)
 
     def test_telefono_duplicado_devuelve_400(self):
         respuesta = self.client.post(
@@ -149,7 +150,7 @@ class PersonasContactosTests(APITestCaseBase):
         borrado = self.client.delete("/api/personas/telefonos/1000000001/3009998877/")
         self.assertEqual(borrado.status_code, 204, borrado.content)
         listado = self.client.get("/api/personas/telefonos/?doc_persona=1000000001")
-        self.assertEqual(len(listado.json()), 1)
+        self.assertEqual(len(listado.json()["results"]), 1)
 
     def test_telefono_no_admite_put_patch(self):
         for metodo in ("put", "patch"):
@@ -170,7 +171,7 @@ class PersonasContactosTests(APITestCaseBase):
         self.assertEqual(respuesta.status_code, 201, respuesta.content)
         listado = self.client.get("/api/personas/correos/?doc_persona=1000000001")
         self.assertEqual(listado.status_code, 200, listado.content)
-        self.assertEqual(len(listado.json()), 2)
+        self.assertEqual(len(listado.json()["results"]), 2)
 
     def test_correo_duplicado_devuelve_400(self):
         respuesta = self.client.post(
@@ -193,7 +194,7 @@ class PersonasContactosTests(APITestCaseBase):
         borrado = self.client.delete("/api/personas/correos/1000000001/ana.segunda@example.com/")
         self.assertEqual(borrado.status_code, 204, borrado.content)
         listado = self.client.get("/api/personas/correos/?doc_persona=1000000001")
-        self.assertEqual(len(listado.json()), 1)
+        self.assertEqual(len(listado.json()["results"]), 1)
 
     def test_correo_no_admite_put_patch(self):
         for metodo in ("put", "patch"):
