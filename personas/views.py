@@ -3,6 +3,8 @@ from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
+from config.permissions import SoloAdministrador
+
 from .models import PersonaCorreo, PersonaTelefono
 from .serializers import (
     AdministradorSerializer,
@@ -28,6 +30,7 @@ from .services import (
 
 class RolViewSet(viewsets.ModelViewSet):
     serializer_class = RolSerializer
+    permission_classes = [SoloAdministrador]
 
     def get_queryset(self):
         return RolService.listar()
@@ -64,6 +67,7 @@ class RolViewSet(viewsets.ModelViewSet):
 
 class EmpresaVigilanciaViewSet(viewsets.ModelViewSet):
     serializer_class = EmpresaVigilanciaSerializer
+    permission_classes = [SoloAdministrador]
 
     def get_queryset(self):
         return EmpresaVigilanciaService.listar()
@@ -100,6 +104,7 @@ class EmpresaVigilanciaViewSet(viewsets.ModelViewSet):
 
 class PersonaViewSet(viewsets.ModelViewSet):
     serializer_class = PersonaSerializer
+    permission_classes = [SoloAdministrador]
 
     def get_queryset(self):
         return PersonaService.listar()
@@ -146,6 +151,7 @@ class PersonaViewSet(viewsets.ModelViewSet):
 
 class PersonaTelefonoViewSet(viewsets.ModelViewSet):
     serializer_class = PersonaTelefonoSerializer
+    permission_classes = [SoloAdministrador]
 
     def get_queryset(self):
         queryset = PersonaTelefonoService.listar()
@@ -180,6 +186,7 @@ class PersonaTelefonoViewSet(viewsets.ModelViewSet):
 
 class PersonaCorreoViewSet(viewsets.ModelViewSet):
     serializer_class = PersonaCorreoSerializer
+    permission_classes = [SoloAdministrador]
 
     def get_queryset(self):
         queryset = PersonaCorreoService.listar()
@@ -214,6 +221,7 @@ class PersonaCorreoViewSet(viewsets.ModelViewSet):
 
 class AdministradorViewSet(viewsets.ModelViewSet):
     serializer_class = AdministradorSerializer
+    permission_classes = [SoloAdministrador]
 
     def get_queryset(self):
         return AdministradorService.listar()
@@ -250,6 +258,7 @@ class AdministradorViewSet(viewsets.ModelViewSet):
 
 class GuardiaSeguridadViewSet(viewsets.ModelViewSet):
     serializer_class = GuardiaSeguridadSerializer
+    permission_classes = [SoloAdministrador]
 
     def get_queryset(self):
         return GuardiaSeguridadService.listar()
@@ -286,6 +295,7 @@ class GuardiaSeguridadViewSet(viewsets.ModelViewSet):
 
 class ResidenteViewSet(viewsets.ModelViewSet):
     serializer_class = ResidenteSerializer
+    permission_classes = [SoloAdministrador]
 
     def get_queryset(self):
         return ResidenteService.listar()

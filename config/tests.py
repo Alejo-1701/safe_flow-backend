@@ -1,4 +1,5 @@
 import inspect
+from datetime import date
 
 from django.apps import apps
 from django.db import connection, models
@@ -8,7 +9,12 @@ from rest_framework import serializers
 
 from accesos import serializers as accesos_serializers
 from comun import serializers as comun_serializers
-from config.test_helpers import APITestCaseBase, RUTAS_LISTADO
+from config.test_helpers import (
+    APITestCaseBase,
+    APITestCaseGuardia,
+    APITestCaseResidente,
+    RUTAS_LISTADO,
+)
 from financiero import serializers as financiero_serializers
 from infraestructura import serializers as infraestructura_serializers
 from novedades import serializers as novedades_serializers
@@ -20,8 +26,11 @@ from visitas import serializers as visitas_serializers
 from accesos.models import RegistroAcceso, Turno
 from comun.models import Notificacion
 from financiero.models import Pago, Recaudo, Tarifa
-from infraestructura.models import Parqueadero
+from infraestructura.models import Apartamento, Parqueadero
+from novedades.models import Solicitud
 from personas.models import Persona
+from vehiculos.models import Vehiculo
+from visitas.models import AutorizacionVisita
 
 APPS = (
     "accesos",
@@ -158,6 +167,198 @@ class SuperficieAPITests(APITestCaseBase):
         self.assertEqual(respuesta.status_code, 200)
         for perfil in respuesta.json()["results"]:
             self.assertNotIn("contrasenia", perfil)
+
+
+class PermisosGuardiaTests(APITestCaseGuardia):
+    def test_guardia_accede_a_recursos_operativos(self):
+        for ruta in (
+            "/api/accesos/turnos/",
+            "/api/accesos/registros-acceso/",
+            "/api/visitas/autorizaciones/",
+            "/api/novedades/incidentes/",
+            "/api/vehiculos/",
+            "/api/infraestructura/parqueaderos/",
+        ):
+            with self.subTest(ruta=ruta):
+                self.assertEqual(self.client.get(ruta).status_code, 200)
+
+    def test_guardia_no_accede_a_personas_financiero_ni_perfiles(self):
+        for ruta in (
+            "/api/personas/personas/",
+            "/api/personas/roles/",
+            "/api/usuarios/perfiles/",
+            "/api/financiero/pagos/",
+            "/api/financiero/tarifas/",
+            "/api/infraestructura/asambleas/",
+        ):
+            with self.subTest(ruta=ruta):
+                self.assertEqual(self.client.get(ruta).status_code, 403)
+
+    def test_guardia_no_escribe_vehiculos_ni_apartamentos(self):
+        self.assertEqual(self.client.delete("/api/vehiculos/ABC123/").status_code, 403)
+        respuesta = self.client.post(
+            "/api/infraestructura/apartamentos/",
+            {"torre": "Z", "numero_apto": "999", "doc_propietario": "1000000002"},
+            format="json",
+        )
+        self.assertEqual(respuesta.status_code, 403)
+
+
+class PermisosResidenteTests(APITestCaseResidente):
+    def _vehiculo_ajeno(self):
+        return Vehiculo.objects.create(
+            placa="XYZ999",
+            numero_chasis="CHS-XYZ",
+            tipo="Carro",
+            linea="Otra",
+            modelo=2020,
+            cilindraje=1000,
+            color="Negro",
+            servicio="Particular",
+            clase_vehiculo="Automovil",
+            doc_propietario_id="1000000001",
+        )
+
+    def test_residente_solo_lista_sus_vehiculos(self):
+        ajeno = self._vehiculo_ajeno()
+        respuesta = self.client.get("/api/vehiculos/")
+        self.assertEqual(respuesta.status_code, 200)
+        placas = [vehiculo["placa"] for vehiculo in respuesta.json()["results"]]
+        self.assertEqual(placas, ["ABC123"])
+        self.assertEqual(self.client.get("/api/vehiculos/ABC123/").status_code, 200)
+        self.assertEqual(
+            self.client.get(f"/api/vehiculos/{ajeno.placa}/").status_code, 404
+        )
+
+    def test_residente_no_crea_vehiculo_ajeno(self):
+        respuesta = self.client.post(
+            "/api/vehiculos/",
+            {
+                "placa": "NEW999",
+                "numero_chasis": "CHS-NEW",
+                "tipo": "Carro",
+                "linea": "Nueva",
+                "modelo": 2024,
+                "cilindraje": 1200,
+                "color": "Gris",
+                "servicio": "Particular",
+                "clase_vehiculo": "Automovil",
+                "doc_propietario": "1000000001",
+            },
+            format="json",
+        )
+        self.assertEqual(respuesta.status_code, 403, respuesta.content)
+
+    def test_residente_crea_vehiculo_sin_propietario(self):
+        respuesta = self.client.post(
+            "/api/vehiculos/",
+            {
+                "placa": "NEW123",
+                "numero_chasis": "CHS-NEW123",
+                "tipo": "Carro",
+                "linea": "Nueva",
+                "modelo": 2024,
+                "cilindraje": 1200,
+                "color": "Gris",
+                "servicio": "Particular",
+                "clase_vehiculo": "Automovil",
+            },
+            format="json",
+        )
+        self.assertEqual(respuesta.status_code, 201, respuesta.content)
+        self.assertEqual(respuesta.json()["doc_propietario"], "1000000003")
+
+    def test_residente_solo_ve_su_apartamento(self):
+        Apartamento.objects.create(
+            id_apartamento=401,
+            torre="B",
+            numero_apto="401",
+            doc_propietario_id="1000000001",
+        )
+        respuesta = self.client.get("/api/infraestructura/apartamentos/")
+        self.assertEqual(respuesta.status_code, 200)
+        ids = [apto["id_apartamento"] for apto in respuesta.json()["results"]]
+        self.assertEqual(ids, [402])
+
+    def test_residente_solo_ve_parqueaderos_de_su_apartamento(self):
+        respuesta = self.client.get("/api/infraestructura/parqueaderos/")
+        self.assertEqual(respuesta.status_code, 200)
+        ids = [celda["id_parqueadero"] for celda in respuesta.json()["results"]]
+        self.assertEqual(ids, ["P-001"])
+
+    def test_residente_solo_ve_sus_solicitudes(self):
+        Solicitud.objects.create(
+            doc_persona_id="1000000001", descripcion="Solicitud ajena"
+        )
+        respuesta = self.client.get("/api/novedades/solicitudes/")
+        self.assertEqual(respuesta.status_code, 200)
+        ids = [solicitud["id_solicitud"] for solicitud in respuesta.json()["results"]]
+        self.assertEqual(ids, [1])
+        self.assertEqual(self.client.get("/api/novedades/solicitudes/1/").status_code, 200)
+
+    def test_residente_no_cambia_estado_de_solicitud(self):
+        respuesta = self.client.patch(
+            "/api/novedades/solicitudes/1/cambiar-estado/",
+            {"estado_solicitud": "Aprobada"},
+            format="json",
+        )
+        self.assertEqual(respuesta.status_code, 403, respuesta.content)
+
+    def test_residente_crea_solicitud_propia(self):
+        respuesta = self.client.post(
+            "/api/novedades/solicitudes/",
+            {"descripcion": "Nueva solicitud"},
+            format="json",
+        )
+        self.assertEqual(respuesta.status_code, 201, respuesta.content)
+        self.assertEqual(respuesta.json()["doc_persona"], "1000000003")
+
+    def test_residente_no_accede_a_personas_ni_incidentes(self):
+        self.assertEqual(self.client.get("/api/personas/personas/").status_code, 403)
+        self.assertEqual(self.client.get("/api/novedades/incidentes/").status_code, 403)
+
+    def test_residente_solo_ve_sus_notificaciones(self):
+        Notificacion.objects.create(
+            tipo="Prueba",
+            mensaje="Notificacion ajena",
+            numero_documento_id="1000000001",
+        )
+        respuesta = self.client.get("/api/comun/notificaciones/")
+        self.assertEqual(respuesta.status_code, 200)
+        ids = [
+            notificacion["id_notificacion"]
+            for notificacion in respuesta.json()["results"]
+        ]
+        self.assertEqual(ids, [1])
+        self.assertEqual(
+            self.client.get("/api/comun/notificaciones/1/").status_code, 200
+        )
+        ajena = Notificacion.objects.get(numero_documento_id="1000000001")
+        self.assertEqual(
+            self.client.get(f"/api/comun/notificaciones/{ajena.pk}/").status_code,
+            404,
+        )
+
+    def test_residente_crea_autorizacion_propia_y_no_borra_ajena(self):
+        respuesta = self.client.post(
+            "/api/visitas/autorizaciones/",
+            {"fecha_programada": "2026-12-15", "doc_visitante": "1000000001"},
+            format="json",
+        )
+        self.assertEqual(respuesta.status_code, 201, respuesta.content)
+        self.assertEqual(respuesta.json()["doc_residente"], "1000000003")
+
+        ajena = AutorizacionVisita.objects.create(
+            fecha_programada=date(2026, 12, 16),
+            doc_residente_id="1000000001",
+            doc_visitante_id="1000000002",
+        )
+        self.assertEqual(
+            self.client.delete(
+                f"/api/visitas/autorizaciones/{ajena.pk}/"
+            ).status_code,
+            404,
+        )
 
 
 class ContratoModelosTests(SimpleTestCase):

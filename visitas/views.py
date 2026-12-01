@@ -1,11 +1,15 @@
+from config.permissions import ScopingResidenteMixin, VisitasPermiso
 from config.views import IntegridadModelViewSet
 
 from .models import AutorizacionVisita
 from .serializers import AutorizacionVisitaSerializer
 
 
-class AutorizacionVisitaViewSet(IntegridadModelViewSet):
+class AutorizacionVisitaViewSet(ScopingResidenteMixin, IntegridadModelViewSet):
     serializer_class = AutorizacionVisitaSerializer
+    permission_classes = [VisitasPermiso]
+    campo_propietario = "doc_residente_id"
+    campo_propietario_escritura = "doc_residente"
 
     def get_queryset(self):
         queryset = AutorizacionVisita.objects.select_related(
@@ -26,4 +30,4 @@ class AutorizacionVisitaViewSet(IntegridadModelViewSet):
         if placa_vehiculo:
             queryset = queryset.filter(placa_vehiculo__placa__iexact=placa_vehiculo.strip())
 
-        return queryset
+        return self.filtrar_por_rol(queryset)

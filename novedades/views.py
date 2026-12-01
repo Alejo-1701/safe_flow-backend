@@ -3,6 +3,11 @@ from rest_framework import status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
+from config.permissions import (
+    AdministradorYGuardia,
+    ScopingResidenteMixin,
+    SolicitudesPermiso,
+)
 from config.views import IntegridadModelViewSet
 
 from .models import Incidente, Solicitud
@@ -16,13 +21,22 @@ from .serializers import (
 class IncidenteViewSet(IntegridadModelViewSet):
     queryset = Incidente.objects.all().order_by("id_incidente")
     serializer_class = IncidenteSerializer
+    permission_classes = [AdministradorYGuardia]
     http_method_names = ["get", "post", "head", "options"]
 
 
-class SolicitudViewSet(IntegridadModelViewSet):
+class SolicitudViewSet(ScopingResidenteMixin, IntegridadModelViewSet):
     queryset = Solicitud.objects.all().order_by("id_solicitud")
     serializer_class = SolicitudSerializer
+    permission_classes = [SolicitudesPermiso]
     http_method_names = ["get", "post", "patch", "head", "options"]
+    campo_propietario = "doc_persona_id"
+    campo_propietario_escritura = "doc_persona"
+
+    def get_queryset(self):
+        return self.filtrar_por_rol(
+            super().get_queryset()
+        )
 
     @extend_schema(
         request=CambiarEstadoRequestSerializer,

@@ -3,23 +3,40 @@ from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
+from config.permissions import (
+    RESIDENTE,
+    AdministradorYGuardia,
+    NotificacionesPermiso,
+    obtener_rol,
+)
+
 from .serializers import NotificacionEstadoSerializer, NotificacionSerializer
 from .services import NotificacionEstadoService, NotificacionService
 
 
 class NotificacionViewSet(viewsets.ModelViewSet):
     serializer_class = NotificacionSerializer
+    permission_classes = [NotificacionesPermiso]
 
     def get_queryset(self):
         queryset = NotificacionService.listar().order_by("-fecha_creacion", "-id_notificacion")
         numero_documento = self.request.query_params.get("numero_documento")
         if numero_documento:
             queryset = queryset.filter(numero_documento=numero_documento.strip())
+        if obtener_rol(self.request.user) == RESIDENTE:
+            queryset = queryset.filter(
+                numero_documento_id=self.request.user.doc_persona_id
+            )
         return queryset
 
     def get_object(self):
         obj = NotificacionService.obtener(self.kwargs["pk"])
         if obj is None:
+            raise Http404
+        if (
+            obtener_rol(self.request.user) == RESIDENTE
+            and obj.numero_documento_id != self.request.user.doc_persona_id
+        ):
             raise Http404
         self.check_object_permissions(self.request, obj)
         return obj
@@ -54,6 +71,7 @@ class NotificacionViewSet(viewsets.ModelViewSet):
 
 class NotificacionEstadoViewSet(viewsets.ModelViewSet):
     serializer_class = NotificacionEstadoSerializer
+    permission_classes = [AdministradorYGuardia]
 
     def get_queryset(self):
         return NotificacionEstadoService.listar()
