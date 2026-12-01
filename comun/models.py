@@ -30,8 +30,8 @@ class NotificacionEstado(models.Model):
     )
     nuevo_estado = models.CharField(max_length=20)
     duracion = models.DurationField()
-    fecha_cambio = models.DateField()
-    hora_cambio = models.TimeField()
+    fecha_cambio = models.DateField(auto_now_add=True)
+    hora_cambio = models.TimeField(auto_now_add=True)
 
     class Meta:
         managed = False
