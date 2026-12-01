@@ -6,6 +6,13 @@ GUARDIA = "Guardia"
 RESIDENTE = "Residente"
 TODOS = (ADMINISTRADOR, GUARDIA, RESIDENTE)
 
+# La base de datos puede usar "Guarda" y "Propietario"; se normalizan al rol
+# equivalente de la matriz de permisos.
+ALIAS_ROLES = {
+    "Guarda": GUARDIA,
+    "Propietario": RESIDENTE,
+}
+
 
 def obtener_rol(user):
     """Devuelve el nombre del rol del Perfil autenticado, o None."""
@@ -13,7 +20,8 @@ def obtener_rol(user):
         return None
     persona = getattr(user, "doc_persona", None)
     rol = getattr(persona, "id_rol", None)
-    return getattr(rol, "nombre_rol", None)
+    nombre = getattr(rol, "nombre_rol", None)
+    return ALIAS_ROLES.get(nombre, nombre)
 
 
 class PermisoRoles(BasePermission):

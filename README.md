@@ -102,6 +102,8 @@ Un usuario autenticado sin permiso sobre el recurso recibe `403`. Un recurso pro
 
 Al crear un vehículo, una autorización o una solicitud, el Residente no necesita enviar su documento: el servidor lo asigna desde el token. Si intenta enviar el documento de otra persona, responde `403`.
 
+En la base de datos los roles pueden aparecer como `Guarda` y `Propietario`; el backend los normaliza a `Guardia` y `Residente` respectivamente.
+
 ### Contactos
 
 Una persona puede tener varios teléfonos y varios correos. La identidad de cada contacto es la pareja `(doc_persona, telefono)` o `(doc_persona, email)`.
