@@ -3,7 +3,7 @@ from .models import Vehiculo
 from .serializers import VehiculoSerializer
 
 
-class VehiculoViewSet(viewsets.ReadOnlyModelViewSet):
+class VehiculoViewSet(viewsets.ModelViewSet):
     serializer_class = VehiculoSerializer
 
     def get_queryset(self):
@@ -17,3 +17,12 @@ class VehiculoViewSet(viewsets.ReadOnlyModelViewSet):
             queryset = queryset.filter(tipo__iexact=tipo)
 
         return queryset
+
+    def destroy(self, request, *args, **kwargs):
+        try:
+            return super().destroy(request, *args, **kwargs)
+        except IntegrityError:
+            return Response(
+                {"detail": "No se puede eliminar este vehículo porque tiene registros de acceso o visitas asociados."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
