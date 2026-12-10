@@ -9,7 +9,12 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
 from accesos.models import Turno
-from config.permissions import SoloAdministrador
+from config.permissions import (
+    ADMINISTRADOR,
+    GUARDIA,
+    PermisoRoles,
+    SoloAdministrador,
+)
 from config.views import IntegridadModelViewSet
 
 from .models import Pago, Recaudo, Tarifa
@@ -28,11 +33,41 @@ class TarifaViewSet(IntegridadModelViewSet):
     permission_classes = [SoloAdministrador]
 
 
+class PagosPermiso(PermisoRoles):
+    """El guardia consulta pagos de su turno y ejecuta el arqueo; el administrador
+    conserva la escritura de pagos."""
+
+    roles_lectura = (ADMINISTRADOR, GUARDIA)
+    roles_escritura = (ADMINISTRADOR,)
+    roles_por_accion = {"arqueo_turno": (ADMINISTRADOR, GUARDIA)}
+
+
 class PagoViewSet(IntegridadModelViewSet):
     queryset = Pago.objects.all().order_by("id_pago")
     serializer_class = PagoSerializer
-    permission_classes = [SoloAdministrador]
+    # El guardia necesita consultar los pagos de su turno y ejecutar el arqueo.
+    permission_classes = [PagosPermiso]
     http_method_names = ["get", "post", "head", "options"]
+
+    def get_queryset(self):
+        queryset = Pago.objects.select_related(
+            "id_registro__placa", "id_turno"
+        ).all().order_by("id_pago")
+        id_turno = self.request.query_params.get("id_turno")
+        fecha_caja = self.request.query_params.get("fecha_caja")
+        metodo_pago = self.request.query_params.get("metodo_pago")
+        id_registro = self.request.query_params.get("id_registro")
+
+        if id_turno:
+            queryset = queryset.filter(id_turno=id_turno)
+        if fecha_caja:
+            queryset = queryset.filter(fecha_caja=fecha_caja)
+        if metodo_pago:
+            queryset = queryset.filter(metodo_pago__iexact=metodo_pago.strip())
+        if id_registro:
+            queryset = queryset.filter(id_registro=id_registro)
+
+        return queryset
 
     @extend_schema(
         request=ArqueoRequestSerializer,

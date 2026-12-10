@@ -3,7 +3,7 @@ from decimal import Decimal
 from django.utils import timezone
 
 from accesos.models import Turno
-from config.test_helpers import APITestCaseBase
+from config.test_helpers import APITestCaseBase, APITestCaseGuardia
 from financiero.models import Pago
 
 TARIFAS = "/api/financiero/tarifas/"

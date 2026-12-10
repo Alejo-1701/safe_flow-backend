@@ -14,6 +14,20 @@ class TarifaSerializer(serializers.ModelSerializer):
 class PagoSerializer(serializers.ModelSerializer):
     fecha_caja = serializers.DateField(required=False)
     hora_caja = serializers.TimeField(required=False)
+    placa = serializers.CharField(source="id_registro.placa_id", read_only=True)
+    tipo_vehiculo = serializers.CharField(
+        source="id_registro.placa.tipo", read_only=True
+    )
+    vehiculo_detalle = serializers.SerializerMethodField(read_only=True)
+    fecha_entrada = serializers.DateField(
+        source="id_registro.fecha_entrada", read_only=True
+    )
+    hora_entrada = serializers.TimeField(
+        source="id_registro.hora_entrada", read_only=True
+    )
+    hora_salida = serializers.TimeField(
+        source="id_registro.hora_salida", read_only=True, allow_null=True
+    )
 
     class Meta:
         model = Pago
@@ -25,8 +39,20 @@ class PagoSerializer(serializers.ModelSerializer):
             "monto_total",
             "id_registro",
             "id_turno",
+            "placa",
+            "tipo_vehiculo",
+            "vehiculo_detalle",
+            "fecha_entrada",
+            "hora_entrada",
+            "hora_salida",
         ]
         read_only_fields = ["id_pago"]
+
+    def get_vehiculo_detalle(self, obj):
+        vehiculo = getattr(obj.id_registro, "placa", None)
+        if vehiculo is None:
+            return None
+        return f"{vehiculo.clase_vehiculo} - {vehiculo.linea} ({vehiculo.color})"
 
     def to_internal_value(self, data):
         mutable_data = data.copy() if hasattr(data, "copy") else dict(data)

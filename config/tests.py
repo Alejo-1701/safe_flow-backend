@@ -178,6 +178,7 @@ class PermisosGuardiaTests(APITestCaseGuardia):
             "/api/novedades/incidentes/",
             "/api/vehiculos/",
             "/api/infraestructura/parqueaderos/",
+            "/api/financiero/pagos/",
         ):
             with self.subTest(ruta=ruta):
                 self.assertEqual(self.client.get(ruta).status_code, 200)
@@ -187,12 +188,15 @@ class PermisosGuardiaTests(APITestCaseGuardia):
             "/api/personas/personas/",
             "/api/personas/roles/",
             "/api/usuarios/perfiles/",
-            "/api/financiero/pagos/",
             "/api/financiero/tarifas/",
             "/api/infraestructura/asambleas/",
         ):
             with self.subTest(ruta=ruta):
                 self.assertEqual(self.client.get(ruta).status_code, 403)
+
+    def test_guardia_solo_lee_pagos_y_puede_arquear(self):
+        respuesta = self.client.post("/api/financiero/pagos/", {}, format="json")
+        self.assertEqual(respuesta.status_code, 403)
 
     def test_guardia_no_escribe_vehiculos_ni_apartamentos(self):
         self.assertEqual(self.client.delete("/api/vehiculos/ABC123/").status_code, 403)
