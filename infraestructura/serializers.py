@@ -1,9 +1,16 @@
-from rest_framework import serializers
+﻿from rest_framework import serializers
 from .models import Apartamento, AsambleaCopropietarios, Parqueadero
+
+
+class ResidenteResumenSerializer(serializers.Serializer):
+    num_documento = serializers.CharField()
+    nombre_completo = serializers.CharField()
+    id_apartamento = serializers.IntegerField()
 
 
 class ApartamentoSerializer(serializers.ModelSerializer):
     propietario_nombre = serializers.SerializerMethodField(read_only=True)
+    residentes = serializers.SerializerMethodField(read_only=True)
 
     class Meta:
         model = Apartamento
@@ -13,13 +20,30 @@ class ApartamentoSerializer(serializers.ModelSerializer):
             'numero_apto',
             'doc_propietario',
             'propietario_nombre',
+            'residentes',
         ]
         read_only_fields = ['id_apartamento']
 
     def get_propietario_nombre(self, obj) -> str | None:
         if obj.doc_propietario:
-            return f"{obj.doc_propietario.primer_nombre} {obj.doc_propietario.primer_apellido}"
+            return f"{obj.doc_propietario.primer_nombre} {obj.doc_propietario.primer_apellido}".strip()
         return None
+
+    def get_residentes(self, obj):
+        out = []
+        for r in obj.residentes.all():
+            p = getattr(r, 'numero_documento', None)
+            if not p:
+                continue
+            nombre = " ".join(
+                [x for x in [p.primer_nombre, p.segundo_nombre, p.primer_apellido, p.segundo_apellido] if x]
+            ).strip()
+            out.append({
+                'num_documento': p.num_documento,
+                'nombre_completo': nombre,
+                'id_apartamento': r.id_apartamento_id,
+            })
+        return out
 
 
 class ParqueaderoSerializer(serializers.ModelSerializer):
