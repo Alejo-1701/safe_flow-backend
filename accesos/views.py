@@ -36,11 +36,14 @@ class TurnoViewSet(IntegridadModelViewSet):
         )
         fecha_turno = self.request.query_params.get("fecha_turno")
         guardia = self.request.query_params.get("num_documento_guardia")
+        estado = self.request.query_params.get("estado")
 
         if fecha_turno:
             queryset = queryset.filter(fecha_turno=fecha_turno)
         if guardia:
             queryset = queryset.filter(num_documento_guardia=guardia)
+        if estado:
+            queryset = queryset.filter(estado__iexact=estado.strip())
 
         return queryset
 
