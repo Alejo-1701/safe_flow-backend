@@ -49,6 +49,7 @@ TABLAS = {
     "apartamento",
     "asamblea_copropietarios",
     "autorizacion_visita",
+    "configuracion_conjunto",
     "empresa_vigilancia",
     "guardia_seguridad",
     "incidentes",
@@ -66,6 +67,7 @@ TABLAS = {
     "roles",
     "solicitud",
     "tarifa",
+    "torre",
     "turno",
     "vehiculos",
 }
@@ -418,7 +420,7 @@ class ContratoSerializersTests(SimpleTestCase):
                     continue
                 encontrados += 1
                 self.assertNotEqual(clase.Meta.fields, "__all__", clase.__name__)
-        self.assertEqual(encontrados, 23)
+        self.assertEqual(encontrados, 25)
 
 
 class RutasApiRootTests(SimpleTestCase):
