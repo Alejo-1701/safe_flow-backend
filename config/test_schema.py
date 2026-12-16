@@ -45,7 +45,24 @@ CREATE TABLE apartamento (
     id_apartamento INTEGER PRIMARY KEY AUTOINCREMENT,
     torre VARCHAR(10) NOT NULL,
     numero_apto VARCHAR(10) NOT NULL,
-    doc_propietario VARCHAR(10) NOT NULL REFERENCES personas(num_documento) ON DELETE RESTRICT
+    doc_propietario VARCHAR(10) NOT NULL REFERENCES personas(num_documento) ON DELETE RESTRICT,
+    UNIQUE (torre, numero_apto)
+);
+CREATE TABLE configuracion_conjunto (
+    id_config SMALLINT PRIMARY KEY DEFAULT 1 CHECK (id_config = 1),
+    nombre_conjunto VARCHAR(100) NOT NULL,
+    nomenclatura_torre VARCHAR(10) NOT NULL CHECK (nomenclatura_torre IN ('NUMERO', 'LETRA')),
+    formato_apto VARCHAR(15) NOT NULL CHECK (formato_apto IN ('PISO_UNIDAD', 'CONSECUTIVO')),
+    digitos_unidad SMALLINT NOT NULL DEFAULT 2 CHECK (digitos_unidad BETWEEN 1 AND 3),
+    cupos_carro SMALLINT NOT NULL DEFAULT 0 CHECK (cupos_carro >= 0),
+    cupos_moto SMALLINT NOT NULL DEFAULT 0 CHECK (cupos_moto >= 0),
+    actualizado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE torre (
+    id_torre INTEGER PRIMARY KEY AUTOINCREMENT,
+    nombre VARCHAR(10) NOT NULL UNIQUE,
+    num_pisos SMALLINT NOT NULL CHECK (num_pisos > 0),
+    aptos_por_piso SMALLINT NOT NULL CHECK (aptos_por_piso > 0)
 );
 CREATE TABLE residente (
     numero_documento VARCHAR(10) PRIMARY KEY REFERENCES personas(num_documento) ON DELETE CASCADE,

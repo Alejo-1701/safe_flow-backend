@@ -73,3 +73,47 @@ class AsambleaCopropietarios(models.Model):
     class Meta:
         managed = False
         db_table = "asamblea_copropietarios"
+
+class ConfiguracionConjunto(models.Model):
+    """Fila única con las reglas del conjunto: nomenclatura y cupos de parqueo."""
+
+    NUMERO = "NUMERO"
+    LETRA = "LETRA"
+    NOMENCLATURAS_TORRE = ((NUMERO, "Número (Torre 1)"), (LETRA, "Letra (Torre A)"))
+
+    PISO_UNIDAD = "PISO_UNIDAD"
+    CONSECUTIVO = "CONSECUTIVO"
+    FORMATOS_APTO = ((PISO_UNIDAD, "Piso + unidad (101)"), (CONSECUTIVO, "Consecutivo (01)"))
+
+    id_config = models.SmallIntegerField(primary_key=True, default=1)
+    nombre_conjunto = models.CharField(max_length=100)
+    nomenclatura_torre = models.CharField(max_length=10, choices=NOMENCLATURAS_TORRE)
+    formato_apto = models.CharField(max_length=15, choices=FORMATOS_APTO)
+    digitos_unidad = models.SmallIntegerField(default=2)
+    cupos_carro = models.SmallIntegerField(default=0)
+    cupos_moto = models.SmallIntegerField(default=0)
+    actualizado_en = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        managed = False
+        db_table = "configuracion_conjunto"
+
+    @classmethod
+    def actual(cls):
+        return cls.objects.filter(pk=1).first()
+
+
+class Torre(models.Model):
+    id_torre = models.SmallAutoField(primary_key=True)
+    # Coincide con apartamento.torre (no hay FK en la base: se valida en la API)
+    nombre = models.CharField(max_length=10, unique=True)
+    num_pisos = models.SmallIntegerField()
+    aptos_por_piso = models.SmallIntegerField()
+
+    class Meta:
+        managed = False
+        db_table = "torre"
+        ordering = ["id_torre"]
+
+    def __str__(self):
+        return f"Torre {self.nombre}"
