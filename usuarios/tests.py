@@ -1,7 +1,9 @@
 from django.contrib.auth.hashers import make_password
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 
 from config.test_helpers import APITestCaseBase
-from personas.models import Persona, Rol
+from personas.models import Persona, Residente, Rol
 from rest_framework_simplejwt.tokens import AccessToken
 from usuarios.authentication import PerfilJWTAuthentication
 from usuarios.models import Perfil
@@ -122,6 +124,63 @@ class LoginTests(APITestCaseBase):
         datos = respuesta.json()
         self.assertEqual(datos["rol"], "Guarda")
         self.assertEqual(datos["rol_normalizado"], "Guardia")
+
+    def _crear_propietario(self, documento, vive_en=None):
+        rol = Rol.objects.get_or_create(nombre_rol="Propietario")[0]
+        Persona.objects.create(
+            num_documento=documento,
+            tipo_documento="CC",
+            primer_nombre="Marta",
+            primer_apellido="Rios",
+            segundo_apellido="Vela",
+            id_rol=rol,
+        )
+        Perfil.objects.create(
+            doc_persona_id=documento,
+            contrasenia=make_password(CLAVE),
+            estado_perfil=True,
+        )
+        if vive_en is not None:
+            Residente.objects.create(numero_documento_id=documento, id_apartamento_id=vive_en)
+
+    def _login(self, documento, clave=CLAVE):
+        return self.client.post(
+            self.URL_LOGIN,
+            {"num_documento": documento, "contrasenia": clave},
+            format="json",
+        )
+
+    def test_login_de_propietario_que_vive_en_su_apartamento(self):
+        self._crear_propietario("1000000090", vive_en=402)
+
+        respuesta = self._login("1000000090")
+
+        self.assertEqual(respuesta.status_code, 200, respuesta.content)
+        datos = respuesta.json()
+        self.assertEqual(datos["rol"], "Propietario")
+        self.assertTrue(datos["es_residente"])
+        self.assertEqual(
+            datos["residencia"],
+            {"id_apartamento": 402, "torre": "A", "numero_apto": "402"},
+        )
+
+    def test_login_sin_residencia(self):
+        respuesta = self._login("1000000001", "hash-prueba-1")
+
+        self.assertEqual(respuesta.status_code, 200, respuesta.content)
+        self.assertFalse(respuesta.json()["es_residente"])
+        self.assertIsNone(respuesta.json()["residencia"])
+
+    def test_la_residencia_no_agrega_consultas(self):
+        self._crear_propietario("1000000090", vive_en=402)
+        self._crear_propietario("1000000091")
+
+        with CaptureQueriesContext(connection) as con_residencia:
+            self._login("1000000090")
+        with CaptureQueriesContext(connection) as sin_residencia:
+            self._login("1000000091")
+
+        self.assertEqual(len(con_residencia), len(sin_residencia))
 
     def test_login_credenciales_invalidas(self):
         respuesta = self.client.post(

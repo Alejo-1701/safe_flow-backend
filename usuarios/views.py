@@ -1,4 +1,5 @@
 from django.contrib.auth.hashers import check_password
+from django.core.exceptions import ObjectDoesNotExist
 from django.http import Http404
 from drf_spectacular.utils import extend_schema
 from rest_framework import status, viewsets
@@ -13,7 +14,14 @@ from rest_framework_simplejwt.views import TokenRefreshView
 from config.permissions import ALIAS_ROLES, SoloAdministrador
 
 from .models import Perfil
-from .serializers import LoginRequestSerializer, LoginResponseSerializer, PerfilSerializer
+from .registro import registrar_usuario
+from .serializers import (
+    LoginRequestSerializer,
+    LoginResponseSerializer,
+    PerfilSerializer,
+    RegistroUsuarioRespuestaSerializer,
+    RegistroUsuarioSerializer,
+)
 from .services import PerfilService
 
 
@@ -38,9 +46,9 @@ class LoginView(APIView):
         num_documento = serializer.validated_data["num_documento"].strip()
         contrasenia = serializer.validated_data["contrasenia"]
 
-        perfil = Perfil.objects.select_related("doc_persona__id_rol").filter(
-            doc_persona_id=num_documento
-        ).first()
+        perfil = Perfil.objects.select_related(
+            "doc_persona__id_rol", "doc_persona__residente__id_apartamento"
+        ).filter(doc_persona_id=num_documento).first()
         if perfil is None or not check_password(contrasenia, perfil.contrasenia):
             return Response(
                 {"detail": "Credenciales inválidas."},
@@ -66,6 +74,7 @@ class LoginView(APIView):
         )
         rol = persona.id_rol.nombre_rol if persona.id_rol_id else ""
         rol_normalizado = ALIAS_ROLES.get(rol, rol)
+        residencia = residencia_de(persona)
 
         refresh = RefreshToken()
         refresh["user_id"] = str(perfil.doc_persona_id)
@@ -81,9 +90,49 @@ class LoginView(APIView):
                 "nombre_completo": nombre_completo,
                 "rol": rol,
                 "rol_normalizado": rol_normalizado,
+                "es_residente": residencia is not None,
+                "residencia": residencia,
             },
             status=status.HTTP_200_OK,
         )
+
+
+def residencia_de(persona):
+    """Apartamento donde vive la persona (fila en `residente`), o None.
+
+    Un propietario que vive en uno de sus apartamentos tiene esa fila además
+    de su rol `Propietario`; así se representa el rol doble sin cambiar el
+    esquema.
+    """
+    try:
+        apartamento = persona.residente.id_apartamento
+    except ObjectDoesNotExist:
+        return None
+    return {
+        "id_apartamento": apartamento.id_apartamento,
+        "torre": apartamento.torre,
+        "numero_apto": apartamento.numero_apto,
+    }
+
+
+class RegistroUsuarioView(APIView):
+    """Registra persona, acceso, contacto y rol en una sola transacción."""
+
+    permission_classes = [SoloAdministrador]
+
+    @extend_schema(
+        request=RegistroUsuarioSerializer,
+        responses={201: RegistroUsuarioRespuestaSerializer, 400: None, 403: None},
+        summary="Registrar usuario",
+        description=(
+            "Crea un vigilante, propietario, residente o administrador con su perfil de acceso. "
+            "Un propietario puede marcar en cuál de sus apartamentos vive: queda también como residente."
+        ),
+    )
+    def post(self, request):
+        serializer = RegistroUsuarioSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        return Response(registrar_usuario(serializer.validated_data), status=status.HTTP_201_CREATED)
 
 
 class PerfilRefreshSerializer(TokenRefreshSerializer):
