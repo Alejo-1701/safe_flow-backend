@@ -194,9 +194,53 @@ class ConfiguracionConjuntoSerializer(serializers.ModelSerializer):
                 errores.append(
                     f'Torre {torre.nombre}: {len(malos)} apartamento(s) no cumplen el formato ({_lista_corta(malos)}).'
                 )
+        errores.extend(self._errores_torres_sin_registrar(nueva))
         if errores:
             raise serializers.ValidationError({'non_field_errors': errores})
         return attrs
+
+    @staticmethod
+    def _errores_torres_sin_registrar(nueva):
+        """Apartamentos cuya torre aún no está en la tabla `torre`.
+
+        Sin pisos ni apartamentos por piso no se puede revisar el rango, pero sí
+        que el nombre de la torre y el número usen la nomenclatura elegida. Sin
+        esta revisión, con la tabla `torre` vacía se aceptaba cualquier
+        nomenclatura aunque los apartamentos existentes no la cumplieran.
+        """
+        registradas = {nombre.upper() for nombre in Torre.objects.values_list('nombre', flat=True)}
+        por_torre = {}
+        for torre, numero in Apartamento.objects.order_by('torre', 'numero_apto').values_list('torre', 'numero_apto'):
+            nombre = (torre or '').strip().upper()
+            if nombre not in registradas:
+                por_torre.setdefault(nombre, []).append(numero)
+
+        # Límites máximos: solo se descarta lo que ningún tamaño de torre admitiría.
+        if nueva.formato_apto == nom.PISO_UNIDAD:
+            pisos, aptos_por_piso = 10 ** 3, 10 ** nueva.digitos_unidad - 1
+        else:
+            pisos, aptos_por_piso = 10 ** nueva.digitos_unidad, 1
+
+        errores = []
+        for nombre, numeros in por_torre.items():
+            if not nom.nombre_torre_valido(nombre, nueva.nomenclatura_torre):
+                errores.append(f'Hay apartamentos en la Torre {nombre}, que no usa la nomenclatura elegida.')
+                continue
+            malos = [
+                numero for numero in numeros
+                if nom.ubicar_apto(
+                    numero,
+                    formato=nueva.formato_apto,
+                    digitos=nueva.digitos_unidad,
+                    num_pisos=pisos,
+                    aptos_por_piso=aptos_por_piso,
+                ) is None
+            ]
+            if malos:
+                errores.append(
+                    f'Torre {nombre}: {len(malos)} apartamento(s) no cumplen el formato ({_lista_corta(malos)}).'
+                )
+        return errores
 
     def _actuales(self):
         if self.instance is None:

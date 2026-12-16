@@ -265,6 +265,23 @@ class ConfiguracionConjuntoTests(APITestCaseBase):
         self.assertEqual(respuesta.status_code, 400, respuesta.content)
         self.assertIn("402", str(respuesta.json()))
 
+    def test_sin_torres_registradas_valida_la_torre_de_los_apartamentos(self):
+        # Caso visto en Neon: tabla `torre` vacía y apartamentos A-xxx ya creados.
+        self.assertFalse(Torre.objects.exists())
+        respuesta = self.configurar(nomenclatura_torre="NUMERO")
+        self.assertEqual(respuesta.status_code, 400, respuesta.content)
+        self.assertIn("Torre A", str(respuesta.json()))
+
+    def test_sin_torres_registradas_valida_el_numero_de_los_apartamentos(self):
+        respuesta = self.configurar(formato_apto="CONSECUTIVO")  # "402" no es consecutivo de 2 dígitos
+        self.assertEqual(respuesta.status_code, 400, respuesta.content)
+        self.assertIn("402", str(respuesta.json()))
+
+    def test_sin_torres_registradas_acepta_una_configuracion_compatible(self):
+        self.assertEqual(self.configurar(digitos_unidad=2).status_code, 201)
+        # 402 también es válido con 1 dígito de unidad (piso 40, apto 2).
+        self.assertEqual(self.configurar(digitos_unidad=1).status_code, 200)
+
 
 class ConfiguracionPermisosTests(APITestCaseBase):
     DOC_USUARIO = DOC_GUARDIA
